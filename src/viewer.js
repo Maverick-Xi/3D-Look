@@ -1,3 +1,4 @@
+import {bindNavigation} from './navigation.js'
 import * as T from 'three'
 import {AmbientPass,CutPass,surface} from './studio.js'
 import {writeGlb} from './glb.js'
@@ -5,7 +6,7 @@ import {writeGlb} from './glb.js'
 const vec=(...args)=>new T.Vector3(...args)
 const X=vec(1,0,0),Y=vec(0,1,0),Z=vec(0,0,1)
 const clamp=T.MathUtils.clamp
-const dirs={front:[0,0,1],rear:[0,0,-1],right:[1,0,0],left:[-1,0,0],top:[0,1,0],bottom:[0,-1,0],iso:[.68,.52,1]}
+const dirs={front:[0,0,1],rear:[0,0,-1],right:[1,0,0],left:[-1,0,0],top:[0,1,0],bottom:[0,-1,0],iso:[1,1,1],home:[.68,.52,1]}
 const orientation=key=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(vec(...dirs[key]),vec(),
   key==='top'?vec(0,0,-1):key==='bottom'?Z:Y))
 function free(items){
@@ -52,7 +53,7 @@ export class Viewer{
     this.scene.add(this.root)
     this.camera=new T.OrthographicCamera(-1,1,1,-1,.01,1000)
     this.camera.layers.enable(1)
-    this.ambient=new AmbientPass(renderer)
+    this.ambient=new AmbientPass()
     this.cutPass=new CutPass()
     this.target=vec()
     this.radius=1
@@ -66,11 +67,13 @@ export class Viewer{
     this.pointers=new Map()
     this.dims=new T.Vector2()
     this.animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
-    this.bind()
+    this.controls='solidworks'
+    this.wheelIn='down'
+    bindNavigation(this)
     this.resize()
     new ResizeObserver(()=>this.resize()).observe(canvas)
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true;events.error('图形设备暂停，正在等待恢复。')})
-    canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.invalidate()})
+    canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.ambient.dirty=true;this.invalidate()})
   }
   resize(){
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight
@@ -110,9 +113,10 @@ export class Viewer{
         const bounds=actualBounds(geo,matrix)
         const center=bounds.getCenter(vec())
         const color=new T.Color().setRGB(...m.rgb,T.SRGBColorSpace)
-        const item={id,name:m.name,path:m.path||[],isDemo:!!doc.isDemo,geo,bounds,center,color,
+        const item={id,name:m.name,generated:m.generated,path:m.path||[],isDemo:!!doc.isDemo,geo,bounds,center,color,
           alpha:m.alpha??1,hidden:m.hidden,selected:false,base:matrix,offset:vec()}
-        const mesh=item.mesh=new T.Mesh(geo,surface(item,'solid',this.dark))
+        const mesh=item.mesh=new T.Mesh(geo,surface(item,'solid',this.dark,this.ambient.uniforms))
+        if(item.alpha>=.999)mesh.layers.enable(2)
         mesh.matrixAutoUpdate=false
         mesh.matrix.copy(matrix)
         mesh.visible=!m.hidden
@@ -131,6 +135,7 @@ export class Viewer{
     this.origin=box.getCenter(vec())
     this.radius=box.getSize(vec()).length()/2
     this.root.position.copy(this.origin).negate()
+    this.ambient.uniforms.lightScale.value=.43/this.radius
     const none=items.every(it=>!it.mesh.visible)
     for(const item of items){
       this.root.add(item.mesh)
@@ -142,7 +147,7 @@ export class Viewer{
     }
     this.root.updateMatrixWorld(true)
     this.mode='solid'
-    this.nav='orbit'
+    this.nav=this.controls==='solidworks'?'select':'orbit'
     this.section=null
     this.explosion=0
     this.offsets(this.explodeAxis)
@@ -152,8 +157,9 @@ export class Viewer{
   clear(){
     this.tween=null
     this.pointers.clear()
-    this.lastClick=null
-    this.canvas.classList.remove('holding')
+    this.pivot=this.lastClick=this.cursor=null
+    this.events.marquee?.(null)
+    this.canvas.classList.remove('holding','left')
     this.root.clear()
     free(this.items)
     this.items=[]
@@ -203,10 +209,11 @@ export class Viewer{
     return {target:bounds.getCenter(vec()).applyQuaternion(q),
       span:Math.max(d.x*this.h/this.w/width,d.y/height,this.radius*.0001)}
   }
-  home(instant=false){this.fit('iso',null,instant)}
+  home(instant=false){this.fit('home',null,instant)}
   fit(view=null,ids=null,instant=false){
     if(!this.items.length)return
-    const q=view?orientation(view):this.camera.quaternion.clone()
+    this.pivot=null
+    const q=view?.isQuaternion?view:view?orientation(view):this.camera.quaternion.clone()
     const items=ids?ids.map(i=>this.items[i]).filter(Boolean):this.items
     const {target,span}=this.framing(q,items)
     if(!ids)this.fitSpan=span
@@ -228,7 +235,7 @@ export class Viewer{
     for(const it of this.items){
       const mesh=it.mesh
       mesh.material.dispose()
-      mesh.material=surface(it,mode,this.dark)
+      mesh.material=surface(it,mode,this.dark,this.ambient.uniforms)
       if(edges&&!it.lines){
         let geometry=this.edges.get(it.geo)
         if(!geometry){
@@ -257,6 +264,7 @@ export class Viewer{
     this.invalidate()
   }
   show(ids,visible){
+    this.ambient.dirty=true
     for(const id of ids)this.items[id].mesh.visible=visible
     this.invalidate()
   }
@@ -296,6 +304,8 @@ export class Viewer{
     }
   }
   explode(t){
+    this.pivot=null
+    this.ambient.dirty=true
     const prev=this.fitSpan/this.span
     this.explosion=t
     for(const it of this.items){
@@ -327,6 +337,7 @@ export class Viewer{
     n[axis]=flip?1:-1
     return new T.Plane(n,-d*n[axis])
   }
+  viewportCenter(){return .5-Math.min(.105,(this.explosion?56:36)/this.h)}
   updateCamera(){
     const cam=this.camera, dist=this.radius*9
     cam.position.copy(Z).applyQuaternion(cam.quaternion).multiplyScalar(dist).add(this.target)
@@ -334,7 +345,7 @@ export class Viewer{
     cam.far=this.radius*21
     cam.left=-this.span*.5*this.w/this.h
     cam.right=-cam.left
-    cam.top=this.span*(.5-Math.min(.105,(this.explosion?56:36)/this.h))
+    cam.top=this.span*this.viewportCenter()
     cam.bottom=cam.top-this.span
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
@@ -342,18 +353,16 @@ export class Viewer{
   draw(still=true){
     const r=this.renderer
     if(this.lost||!this.w||!this.h)return
-    this.setResolution(!still)
+    this.setResolution(!still&&(!!this.tween||!!this.rotating))
     this.updateCamera()
     r.setRenderTarget(null)
     r.clippingPlanes=this.section?[this.getPlane()]:[]
-    if(still&&!this.section&&this.items.length&&this.quality!=='fast'&&
-      (this.mode==='solid'||this.mode==='edges')&&this.triangles<2500000){
-      this.ambient.render(r,this.scene,this.camera)
-    }else{
-      r.clear()
-      if(this.section)this.cutPass.render(r,this.scene,this.camera,r.clippingPlanes[0],this.bounds(),this.mode)
-      r.render(this.scene,this.camera)
-    }
+    const enabled=!this.section&&this.items.length&&this.quality!=='fast'&&
+      (this.mode==='solid'||this.mode==='edges')&&this.triangles<2500000
+    this.ambient.prepare(this,enabled)
+    r.clear()
+    if(this.section)this.cutPass.render(r,this.scene,this.camera,r.clippingPlanes[0],this.bounds(),this.mode)
+    r.render(this.scene,this.camera)
     this.events.frame?.()
   }
   invalidate(){
@@ -372,10 +381,11 @@ export class Viewer{
       this.draw(!this.dragging&&!this.tween)
     })
   }
-  moving(){
+  moving(rotation=false){
+    this.rotating=rotation
     this.dragging=true
     clearTimeout(this.stop)
-    this.stop=setTimeout(()=>{this.dragging=false;this.invalidate()},135)
+    this.stop=setTimeout(()=>{this.dragging=false;this.rotating=false;this.invalidate()},135)
     this.invalidate()
   }
   coords(clientX,clientY){
@@ -386,22 +396,33 @@ export class Viewer{
     if(!this.items.length)return
     this.tween=null
     const span=clamp(this.span*factor,this.radius*.00005,this.radius*200)
-    const v=vec((x-this.w/2)/this.h,this.camera.top/this.span-y/this.h,0).applyQuaternion(this.camera.quaternion)
+    const v=vec((x-this.w/2)/this.h,this.viewportCenter()-y/this.h,0).applyQuaternion(this.camera.quaternion)
     this.target.addScaledVector(v,this.span-span)
     this.span=span
     this.moving()
   }
   pan(dx,dy){
+    this.tween=null
     this.target.addScaledVector(vec(-dx,dy,0).applyQuaternion(this.camera.quaternion),this.span/this.h)
     this.moving()
   }
-  pick(x,y,snap=false){
+  normalTo(normal){
+    const n=normal.clone().normalize()
+    const before=this.camera.quaternion
+    const current=Z.clone().applyQuaternion(before)
+    if(n.dot(current)>.99999)n.negate()
+    const up=Y.clone().applyQuaternion(before)
+    if(Math.abs(n.dot(up))>.995)up.copy(Z).applyQuaternion(before)
+    const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(n,vec(),up))
+    this.fit(q)
+  }
+  pick(x,y,snap=false,hidden=false){
     const caster=new T.Raycaster()
     this.updateCamera()
     this.root.updateMatrixWorld(true)
     caster.setFromCamera(new T.Vector2(2*x/this.w-1,1-2*y/this.h),this.camera)
     const clip=this.section?this.getPlane():null
-    const hits=caster.intersectObjects(this.items.filter(i=>i.mesh.visible).map(i=>i.mesh),false)
+    const hits=caster.intersectObjects(this.items.filter(i=>i.mesh.visible!==hidden).map(i=>i.mesh),false)
     const hit=hits.find(h=>!clip||clip.distanceToPoint(h.point)>=-1e-5)
     if(!hit)return null
     const id=hit.object.userData.id
@@ -415,78 +436,13 @@ export class Viewer{
         if(d<dist&&(!clip||clip.distanceToPoint(p)>=-1e-5)){point=p;dist=d;snapped=true}
       }
     }
-    return {id,point,snapped}
+    const normal=hit.face?.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(hit.object.matrixWorld))
+    if(normal&&normal.dot(caster.ray.direction)>0)normal.negate()
+    return {id,point,snapped,normal}
   }
   project(p){
     const q=p.clone().project(this.camera)
     return [(q.x+1)*this.w/2,(1-q.y)*this.h/2]
-  }
-  bind(){
-    const el=this.canvas
-    const fingers=this.pointers
-    const gesture=()=>{
-      const [a,b]=[...fingers.values()]
-      return [(a.x+b.x)/2,(a.y+b.y)/2,Math.max(4,Math.hypot(a.x-b.x,a.y-b.y))]
-    }
-    el.addEventListener('contextmenu',e=>e.preventDefault())
-    el.addEventListener('pointerdown',e=>{
-      if(!this.items.length||e.button>2)return
-      e.preventDefault()
-      el.setPointerCapture(e.pointerId)
-      const [x,y]=this.coords(e.clientX,e.clientY)
-      this.tween=null
-      fingers.set(e.pointerId,{x,y,x0:x,y0:y,click:true,pan:e.button!==0||e.shiftKey||this.nav==='pan'})
-      if(fingers.size>1)for(const f of fingers.values())f.click=false
-      el.classList.add('holding')
-    })
-    el.addEventListener('pointermove',e=>{
-      const f=fingers.get(e.pointerId)
-      if(!f)return
-      const [x,y]=this.coords(e.clientX,e.clientY)
-      if(fingers.size>=2){
-        const [x0,y0,d0]=gesture()
-        f.x=x; f.y=y
-        const [x1,y1,d1]=gesture()
-        this.zoom(d0/d1,x0,y0)
-        this.pan(x1-x0,y1-y0)
-        return
-      }
-      if(f.click&&Math.hypot(x-f.x0,y-f.y0)<(e.pointerType==='touch'?6:3))return
-      f.click=false
-      const dx=x-f.x,dy=y-f.y
-      f.x=x; f.y=y
-      if(f.pan)this.pan(dx,dy)
-      else{
-        const s=Math.PI/Math.max(275,Math.min(this.w,this.h)*.88)
-        const q=this.camera.quaternion
-        q.multiply(new T.Quaternion().setFromAxisAngle(Y,-dx*s))
-        q.multiply(new T.Quaternion().setFromAxisAngle(X,-dy*s)).normalize()
-        this.moving()
-      }
-    })
-    const release=e=>{
-      const f=fingers.get(e.pointerId)
-      if(!f)return
-      fingers.delete(e.pointerId)
-      if(!fingers.size)el.classList.remove('holding')
-      if(e.type==='pointerup'&&f.click&&e.button===0){
-        const hit=this.pick(f.x,f.y,this.nav==='measure')
-        const last=this.lastClick, now=performance.now()
-        if(this.nav!=='measure'&&last&&now-last.time<325&&Math.hypot(f.x-last.x,f.y-last.y)<9){
-          this.fit(null,hit?[hit.id]:null)
-          this.lastClick=null
-        }else{
-          this.events.pick(hit)
-          this.lastClick={x:f.x,y:f.y,time:now}
-        }
-      }
-    }
-    for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,release)
-    el.addEventListener('wheel',e=>{
-      e.preventDefault()
-      const factor=e.deltaMode===1?16:e.deltaMode===2?120:1
-      this.zoom(Math.exp(clamp(e.deltaY*factor*(e.ctrlKey?.007:.00165),-.65,.65)),...this.coords(e.clientX,e.clientY))
-    },{passive:false})
   }
   snapshot(){
     this.draw(true)

@@ -33,6 +33,8 @@ ComPtr<ICoreWebView2Environment> env;
 ComPtr<ICoreWebView2Controller> controller;
 ComPtr<ICoreWebView2> web;
 bool full=false;
+bool langEn=PRIMARYLANGID(GetUserDefaultUILanguage())!=LANG_CHINESE;
+const wchar_t* tr(const wchar_t* zh,const wchar_t* en){return langEn?en:zh;}
 WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
 LONG_PTR normalStyle=0;
 vector<fs::path> pending;
@@ -126,7 +128,7 @@ void openEdraw(const wstring& id){
     if((ext!=L".sldasm"&&ext!=L".sldprt"&&ext!=L".slddrw")||!fileOK(path))return;
     const wstring arg=L"\""+path.wstring()+L"\"";
     if(INT_PTR(ShellExecuteW(window,L"open",edraw.c_str(),arg.c_str(),nullptr,SW_SHOWNORMAL))<=32)
-        report(L"本机 eDrawings 未能打开文件。");
+        report(tr(L"本机 eDrawings 未能打开文件。",L"eDrawings could not open this file."));
 }
 
 // Only records from user selections are served. On opening an assembly, index
@@ -146,7 +148,7 @@ void openFiles(const vector<fs::path>& choices){
         if(list.size()>=8192)break;
     }
     if(list.empty()){
-        report(L"未找到支持的模型，请选择 SLDPRT、SLDASM、SLDDRW、STEP、STP 或网格文件。");
+        report(tr(L"未找到支持的模型，请选择 SLDPRT、SLDASM、SLDDRW、STEP、STP 或网格文件。",L"No supported models found. Choose a SOLIDWORKS, STEP, IGES, BREP or mesh file."));
         return;
     }
     if(!assembly.empty()&&!PathIsUNCW(assembly.c_str())&&GetDriveTypeW(assembly.root_path().c_str())!=DRIVE_REMOTE){
@@ -181,7 +183,7 @@ void openFiles(const vector<fs::path>& choices){
         json+=L"{\"name\":"+quote(rec.path.filename().wstring())+L",\"size\":"+std::to_wstring(bytes)+
               L",\"url\":"+quote(DataUrl+id)+L",\"sibling\":"+(rec.implicit?L"true":L"false")+L"}";
     }
-    if(!number){report(L"没有可读取的模型。");return;}
+    if(!number){report(tr(L"没有可读取的模型。",L"No readable models found."));return;}
     send(json+L"]}");
 }
 void pick(){
@@ -190,14 +192,14 @@ void pick(){
     FILEOPENDIALOGOPTIONS opts{};dlg->GetOptions(&opts);
     dlg->SetOptions(opts|FOS_ALLOWMULTISELECT|FOS_FILEMUSTEXIST|FOS_FORCEFILESYSTEM|FOS_DONTADDTORECENT);
     COMDLG_FILTERSPEC filters[]={
-        {L"支持的模型",L"*.sldprt;*.sldasm;*.slddrw;*.step;*.stp;*.p21;*.iges;*.igs;*.brep;*.brp;*.stl;*.obj;*.glb"},
-        {L"SolidWorks 文件",L"*.sldprt;*.sldasm;*.slddrw"},
-        {L"STEP 文件",L"*.step;*.stp;*.p21"},
-        {L"IGES / BREP 文件",L"*.igs;*.iges;*.brep;*.brp"},
-        {L"三角网格",L"*.stl;*.obj;*.glb"}
+        {tr(L"支持的模型",L"Supported models"),L"*.sldprt;*.sldasm;*.slddrw;*.step;*.stp;*.p21;*.iges;*.igs;*.brep;*.brp;*.stl;*.obj;*.glb"},
+        {tr(L"SolidWorks 文件",L"SOLIDWORKS files"),L"*.sldprt;*.sldasm;*.slddrw"},
+        {tr(L"STEP 文件",L"STEP files"),L"*.step;*.stp;*.p21"},
+        {tr(L"IGES / BREP 文件",L"IGES / BREP files"),L"*.igs;*.iges;*.brep;*.brp"},
+        {tr(L"三角网格",L"Triangle meshes"),L"*.stl;*.obj;*.glb"}
     };
     dlg->SetFileTypes(ARRAYSIZE(filters),filters);
-    dlg->SetTitle(L"打开模型 · 可同时选择装配体及引用零件");
+    dlg->SetTitle(tr(L"打开模型 · 可同时选择装配体及引用零件",L"Open a model · You can select the assembly and its referenced parts together"));
     if(FAILED(dlg->Show(window)))return;
     ComPtr<IShellItemArray> arr;
     if(FAILED(dlg->GetResults(&arr)))return;
@@ -222,10 +224,10 @@ struct SaveRequest{
         ComPtr<IFileSaveDialog> dlg;
         if((ext==L".png"||ext==L".glb")&&SUCCEEDED(CoCreateInstance(CLSID_FileSaveDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg)))){
             const bool png=ext==L".png";
-            const COMDLG_FILTERSPEC filter{png?L"PNG 图片":L"GLB 模型",png?L"*.png":L"*.glb"};
+            const COMDLG_FILTERSPEC filter{png?tr(L"PNG 图片",L"PNG image"):tr(L"GLB 模型",L"GLB model"),png?L"*.png":L"*.glb"};
             FILEOPENDIALOGOPTIONS opts{};dlg->GetOptions(&opts);
             dlg->SetOptions(opts|FOS_FORCEFILESYSTEM|FOS_STRICTFILETYPES|FOS_OVERWRITEPROMPT|FOS_DONTADDTORECENT);
-            dlg->SetTitle(png?L"保存视图截图":L"保存轻量 GLB");
+            dlg->SetTitle(png?tr(L"保存视图截图",L"Save screenshot"):tr(L"保存轻量 GLB",L"Save GLB"));
             dlg->SetFileTypes(1,&filter);
             dlg->SetDefaultExtension(png?L"png":L"glb");
             dlg->SetFileName(name.c_str());
@@ -281,7 +283,9 @@ HRESULT message(ICoreWebView2*,ICoreWebView2WebMessageReceivedEventArgs* args){
         send(wstring(L"{\"type\":\"init\",\"edrawings\":")+(edraw.empty()?L"false":L"true")+
              L",\"hasFiles\":"+(pending.empty()?L"false":L"true")+L"}");
         if(!pending.empty()){openFiles(pending);pending.clear();}
-    }else if(msg==L"pick")PostMessageW(window,WM_PICK,0,0);
+    }else if(msg==L"language/en")langEn=true;
+    else if(msg==L"language/zh")langEn=false;
+    else if(msg==L"pick")PostMessageW(window,WM_PICK,0,0);
     else if(msg==L"fullscreen")fullscreen();
     else if(msg.rfind(L"edraw/",0)==0)openEdraw(msg.substr(6));
     else if(msg==L"drop"){
@@ -296,7 +300,7 @@ HRESULT message(ICoreWebView2*,ICoreWebView2WebMessageReceivedEventArgs* args){
             Wide path;
             if(SUCCEEDED(paths->GetValueAtIndex(i,&obj))&&SUCCEEDED(obj.As(&file))&&SUCCEEDED(file->get_Path(&path.value)))list.emplace_back(path.str());
         }
-        if(!list.empty())openFiles(list);else report(L"无法读取拖入的文件，请使用「打开模型」。");
+        if(!list.empty())openFiles(list);else report(tr(L"无法读取拖入的文件，请使用「打开模型」。",L"Unable to read the dropped file. Use Open model instead."));
     }
     return S_OK;
 }
@@ -439,18 +443,18 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
             [](HRESULT result,ICoreWebView2Environment* value)->HRESULT{
                 if(!IsWindow(window))return S_OK;
-                if(FAILED(result)||!value){fatal(L"无法启动 WebView2，请使用离线 HTML 版或检查 WebView2 运行时。");return S_OK;}
+                if(FAILED(result)||!value){fatal(tr(L"无法启动 WebView2，请使用离线 HTML 版或检查 WebView2 运行时。",L"WebView2 could not start. Use the offline HTML version or check your WebView2 Runtime."));return S_OK;}
                 env=value;
                 if(FAILED(env->CreateCoreWebView2Controller(window,
                     Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
                         [](HRESULT r,ICoreWebView2Controller* c)->HRESULT{
                             if(!IsWindow(window))return S_OK;
-                            if(FAILED(r)||!c||FAILED(configure(c)))fatal(L"无法初始化浏览窗口。可尝试离线 HTML 版。");
+                            if(FAILED(r)||!c||FAILED(configure(c)))fatal(tr(L"无法初始化浏览窗口。可尝试离线 HTML 版。",L"Unable to initialize the viewer. Try the offline HTML version."));
                             return S_OK;
-                        }).Get())))fatal(L"无法创建预览窗口。");
+                        }).Get())))fatal(tr(L"无法创建预览窗口。",L"Unable to create the preview window."));
                 return S_OK;
             }).Get());
-    if(FAILED(hr))fatal(L"未找到可用的 Microsoft Edge WebView2 运行时。可直接用浏览器打开 3D-Look.html。");
+    if(FAILED(hr))fatal(tr(L"未找到可用的 Microsoft Edge WebView2 运行时。可直接用浏览器打开 3D-Look.html。",L"Microsoft Edge WebView2 Runtime is unavailable. You can open 3D-Look.html in your browser."));
     MSG msg{};
     while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
     OleUninitialize();

@@ -2,19 +2,25 @@
 
 **简体中文** · [English](README.en.md)
 
-把零件或装配体拖进窗口，就能在本机旋转、剖切、拆开查看。3D Look 是一款中文离线 CAD 预览工具，面向 SOLIDWORKS 和 STEP 文件。无需账号、本地服务器或安装 SOLIDWORKS，也不会写回源模型。
+把零件或装配体拖进窗口，就能在本机旋转、剖切、拆开查看。3D Look 是一款支持简体中文与英文的离线 CAD 预览工具，面向 SOLIDWORKS 和 STEP 文件。无需账号、本地服务器或安装 SOLIDWORKS，也不会写回源模型。
 
-## 下载 v1.0.0
+## v1.1.0 更新
 
-[查看首版发布说明](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.0.0) · [下载 SHA-256 校验清单](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/SHA256SUMS.txt)
+- **操作更接近 SOLIDWORKS**。默认左键选择和框选，中键旋转，`Ctrl` 加中键平移。中键单击表面可设置旋转中心，按 `Space` 打开标准视图。习惯旧版的用户可以在「显示设置 → 鼠标操作」中选「经典」。
+- **平移、缩放时光影保持稳定**。高光跟随模型和观察方向，平移或滚轮缩放复用环境阴影，松开鼠标时不会重新切换明暗。查看[同一表面的像素对比](docs/VALIDATION.md)。
+- **随时切换中英文**。点击右上角的 **EN** 或 **中文**，也可在「显示设置 → 界面语言」中选择。第一次使用时，中文环境默认简体中文，其他环境默认英文。切换后保留当前视角、选中项、剖切、爆炸和测距状态，用户文件名和零件原名保持不变。
+
+## 下载 v1.1.0
+
+[查看 v1.1.0 发布说明](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.0) · [下载 SHA-256 校验清单](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/SHA256SUMS.txt)
 
 | 版本 | 大小 | 使用方式 |
 | --- | ---: | --- |
-| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look.exe) | 4.71 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
-| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look.html) | 5.32 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
-| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look-preview.apk) | 3.62 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
+| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.exe) | 4.75 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
+| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.html) | 5.36 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
+| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look-preview.apk) | 3.63 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
 
-**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/flange.step) 试用。只需下载对应平台的一个文件。
+**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/flange.step) 试用。只需下载对应平台的一个文件。
 
 如需从 [dist 目录](dist/) 直接下载，请点开文件并选择 **Download raw file**。HTML 版请保留 `.html` 扩展名。Windows 程序未做代码签名，Android 预览版尚未在实体手机上测试。
 
@@ -37,15 +43,28 @@
 
 ## 浏览操作
 
-| 操作 | 鼠标与键盘 | 触屏 |
-| --- | --- | --- |
-| 旋转、平移、缩放 | 左键拖动、右键或中键拖动、滚轮 | 单指拖动、双指平移、双指捏合 |
-| 选中、聚焦 | 单击、双击或按 `F` | 点按、双击 |
-| 切换方向 | 点击右上角方位立方体，或按 `1–7` | 点方位立方体或「标准视图」 |
-| 隐藏、隔离、恢复 | 结构树的眼睛、`H`、`I`、「显示全部」 | 从左上角展开结构树或直接点选部件 |
-| 剖切、爆炸、测距 | `S`、`X`、`M`，按 `Esc` 退出 | 底部工具栏，点 × 退出 |
-| 复位 | `Home` | 底部「复位」 |
-| 截图、导出 | `P` 或左上角文件菜单 | 右上角「…」 |
+默认采用 SOLIDWORKS 风格的[中键操作](https://help.solidworks.com/2025/english/SolidWorks/sldworks/r_Middle_Mouse_Button.htm)和[坐标轴操作](https://help.solidworks.com/2025/English/SOLIDWORKS/sldworks/r_reference_triad.htm)。下表列出 3D Look 实际支持的操作。
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 选择零件 | 左键单击，`Ctrl` 加单击增选或取消。双击聚焦，右键打开快捷菜单 |
+| 框选多个零件 | 左键从左向右拖出蓝框，选择完全包住的零件。从右向左拖出绿色虚线框，选中所有相交的零件。可配合 `Ctrl` |
+| 旋转、平移 | 按住中键拖动旋转。`Ctrl` 加中键拖动平移，也可右键拖动 |
+| 指定旋转中心 | 中键单击表面，橙点标记中心。中键单击空白处清除。双击中键或按 `F` 适应窗口 |
+| 缩放 | 滚轮向下以光标为中心放大，可在设置里反转方向。`Shift` 加中键上下拖动连续缩放。`Z` 缩小，`Shift + Z` 放大 |
+| 标准视图 | `Space` 打开视图菜单。`Ctrl + 1–7` 依次为前、后、左、右、上、下、等轴测。也可直接按 `1–7` |
+| 正视于 | 单击模型表面后按 `Ctrl + 8` 或 `8`。根据所点三角面法线对齐，再按一次翻转。曲面上的结果取决于网格细分 |
+| 微调视角 | 方向键旋转 15°，加 `Shift` 旋转 90°，加 `Ctrl` 平移。用 `Alt` 加中键拖动或左右键绕视线滚转 |
+| 坐标轴 | 点击左下角的 X、Y、Z 轴端正视，再次点击翻转。加 `Shift` 绕该轴转 90°，加 `Alt` 转 15°，同时按 `Ctrl` 反向 |
+| 隐藏、显示、隔离 | 鼠标悬停在模型上按 `Tab` 隐藏该零件，`Shift + Tab` 恢复光标下的隐藏件。`H` 切换选中项可见性，`I` 隔离或退出隔离 |
+| 检查和复位 | `S` 剖切，`X` 爆炸，`M` 两点测距。`Esc` 退出当前工具或取消选择，`Home` 复位，`?` 查看帮助 |
+| 打开与导出 | `Ctrl + O` 打开文件，`P` 保存 PNG。点击文件名或文件菜单可导出 GLB |
+
+浏览器可能优先处理 `Ctrl` 加数字等组合键。此时可直接按数字键或使用右上角的「标准视图」。只有触控板或左键时，点底部的「旋转」或「平移」即可拖动，点「选择」返回框选。
+
+**经典模式**保留 v1.0 的左键拖动旋转、右键或中键平移、向上滚轮放大。`F` 优先聚焦选中项。切换鼠标方案时会恢复该方案的默认滚轮方向，可再单独修改。语言、鼠标方案和滚轮方向保存在本机。
+
+**触屏**上单指旋转，双指平移或捏合缩放，轻点选择，双击聚焦。点击方位立方体切换方向，点右上角「…」打开设置或导出。查看内嵌工程图时，单指拖动平移。
 
 爆炸视图支持径向和 X、Y、Z 方向。GLB 导出保留可见部件的网格、颜色和当前爆炸位置。剖切和测量标记只在查看器内显示。PNG 截图仅包含模型视图。
 
@@ -74,6 +93,7 @@ npm ci
 npm run build
 npm test
 npm run test:ui
+npm run test:lighting
 ```
 
 `npm run build` 会生成 `dist/3D-Look.html` 和 Windows 内嵌资源。界面测试默认使用已安装的 Microsoft Edge，可将 `BROWSER_CHANNEL` 设为 `chrome`。

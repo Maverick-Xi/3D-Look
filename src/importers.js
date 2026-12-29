@@ -116,13 +116,14 @@ function cadDocument(o,kind,bytes,quality){
     triangles+=src.index.array.length/3
     if(triangles>7000000)throw Error('曲面细分后网格过大，请在设置里切换到快速模式。')
     const path=paths.get(i)
-    const name=clean(src.name)||path?.name||'实体 '+(i+1)
+    const label=clean(src.name)||path?.name
+    const name=label||'实体 '+(i+1)
     const position=Float32Array.from(a.position.array)
     const normal=a.normal?.array?.length===position.length?Float32Array.from(a.normal.array):null
     const index=position.length/3<65536?Uint16Array.from(src.index.array):Uint32Array.from(src.index.array)
     // OCCT Quantity_Color is linear; the common material adapter expects sRGB.
     const rgb=src.color?rgbOf(src.color).map(linearToSrgb):normalColor
-    const m={name,path:path?.path,position,normal,index,rgb}
+    const m={name,generated:!label,path:path?.path,position,normal,index,rgb}
     meshes.push(addFaceColors(m,src.brep_faces,true))
     result.meshes[i]=null
   }
@@ -167,7 +168,7 @@ export async function decodeModel(bytes,name,{kernel,resolve,quality='balanced'}
   if(SW.includes(kind)){
     const r=await parseSW(bytes,name,resolve)
     const meshes=r.meshes.map(m=>addFaceColors({
-      name:clean(m.name)||'零件',position:m.position,normal:m.normal,
+      name:clean(m.name)||'零件',generated:!!m.generated||!clean(m.name),position:m.position,normal:m.normal,
       rgb:rgbOf(m.color),alpha:m.opacity,hidden:!!m.isHidden,matrix:m.matrix,
       path:m.assemblyPath?.split('/').slice(0,-1).map(s=>s.split('@')[0])
     },m.brepFaces))

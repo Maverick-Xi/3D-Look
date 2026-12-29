@@ -22,6 +22,7 @@
   <div id="headerTools">
     <span id="offline" title="在本机处理模型，不上传文件"><i data-i="ShieldCheck"></i>离线模式</span>
     <span class="divider"></span>
+    <button id="language" title="Switch to English" aria-label="Switch to English"><i data-i="Languages"></i><span>EN</span></button>
     <button class="icon" id="snapshot" title="保存视图截图 (P)" aria-label="保存视图截图"><i data-i="Camera"></i></button>
     <button class="icon" id="theme" title="切换深色模式" aria-label="切换主题"><i data-i="Moon"></i></button>
     <button class="icon" id="settings" title="显示设置" aria-label="显示设置"><i data-i="Settings2"></i></button>
@@ -36,7 +37,7 @@
     <div class="sideHead">
       <h2><i data-i="Layers"></i>模型结构</h2>
       <button class="icon" id="collapseTree" title="全部折叠" aria-label="全部折叠"><i data-i="ChevronsDownUp"></i></button>
-      <button class="icon" id="closePanel" title="收起侧栏 (Tab)" aria-label="收起侧栏"><i data-i="PanelLeftClose"></i></button>
+      <button class="icon" id="closePanel" title="收起侧栏" aria-label="收起侧栏"><i data-i="PanelLeftClose"></i></button>
     </div>
     <label class="search">
       <i data-i="Search"></i>
@@ -52,12 +53,14 @@
     <div class="dotgrid"></div>
     <div id="shadow"></div>
     <canvas id="canvas" aria-label="三维模型。拖动旋转，右键平移，滚轮缩放。" tabindex="0"></canvas>
+    <div id="marquee" hidden></div>
+    <div id="pivot" hidden></div>
     <div id="drawing" hidden>
       <img id="sheet" alt="文件内嵌的二维预览" draggable="false">
       <div id="sheetNotice" class="panel"></div>
     </div>
     <div id="viewportTools">
-      <button id="openPanel" class="chip" title="展开模型结构 (Tab)" aria-label="展开模型结构"><i data-i="PanelLeftOpen"></i></button>
+      <button id="openPanel" class="chip" title="展开模型结构" aria-label="展开模型结构"><i data-i="PanelLeftOpen"></i></button>
       <button id="style" class="chip" title="显示样式" aria-haspopup="menu"><i data-i="Box"></i><span>实体着色</span><i data-i="ChevronDown"></i></button>
       <button id="grid" class="chip" title="背景网格 (G)" aria-label="背景网格" aria-pressed="true"><i data-i="Grid3x3"></i></button>
       <button id="warning" class="chip" title="查看文件详情" hidden><i data-i="TriangleAlert"></i><span>部分引用缺失</span></button>
@@ -70,7 +73,7 @@
     <div id="measureLayer" hidden><svg><line id="distanceLine"></line></svg><b id="pointA">A</b><b id="pointB">B</b><span id="measureValue"></span></div>
     <div id="selection" class="panel" hidden>
       <span id="selectedName"></span>
-      <button class="icon" id="focusPart" title="聚焦 (F)" aria-label="聚焦"><i data-i="Focus"></i></button>
+      <button class="icon" id="focusPart" title="聚焦" aria-label="聚焦"><i data-i="Focus"></i></button>
       <button class="icon" id="hidePart" title="隐藏 (H)" aria-label="隐藏"><i data-i="EyeOff"></i></button>
       <button class="icon" id="isolatePart" title="只显示选中项 (I)" aria-label="隔离"><i data-i="Scan"></i></button>
       <button class="icon" id="clearSelection" title="取消选择 (Esc)" aria-label="取消选择"><i data-i="X"></i></button>
@@ -84,6 +87,7 @@
     <div id="dockWrap">
       <div id="opPanel" class="panel" hidden></div>
       <nav id="dock" class="panel" aria-label="查看工具">
+        <button id="select" title="选择与框选"><i data-i="MousePointer2"></i>选择</button>
         <button id="orbit" class="active" title="旋转 (R)"><i data-i="Rotate3d"></i>旋转</button>
         <button id="pan" title="平移 (T)"><i data-i="Hand"></i>平移</button>
         <button id="fit" title="适应窗口 (F)"><i data-i="Scan"></i>适应</button>
@@ -120,7 +124,7 @@
 <div id="loading" hidden>
   <div class="panel"><div class="spinner"></div><strong id="progress"></strong><p id="progressFile"></p><button id="cancel">取消加载</button></div>
 </div>
-<noscript>3D Look 需要运行本地 JavaScript 和 WebGL 2，请使用现代浏览器打开。</noscript>
+<noscript>3D Look 需要本地 JavaScript 和 WebGL 2。 · Please enable JavaScript and WebGL 2 in a modern browser.</noscript>
 <script id="cad-worker" type="text/plain">{{worker}}</script>
 <script id="occt-loader" type="text/plain">{{occt}}</script>
 <script id="occt-wasm" type="text/plain">{{wasm}}</script>

@@ -31,6 +31,7 @@ public final class MainActivity extends Activity {
     private static final String PAGE = "https://appassets.androidplatform.net/index.html";
     private static final int OPEN = 1, SAVE = 2;
     private final Bridge bridge = new Bridge();
+    private volatile boolean useEnglish = !"zh".equals(java.util.Locale.getDefault().getLanguage());
     private WebView view;
     private ValueCallback<Uri[]> chooser;
 
@@ -79,7 +80,7 @@ public final class MainActivity extends Activity {
                 if (PAGE.equals(url)) {
                     v.evaluateJavascript("!!document.querySelector('#tree .node') || !!document.querySelector('dialog[open]')",
                         result -> {
-                            if (!"true".equals(result)) toast("无法启动，需使用支持 WebGL 2 和 WebAssembly 的新版系统 WebView。");
+                            if (!"true".equals(result)) toast(useEnglish ? "This app requires an up-to-date Android WebView with WebGL 2 and WebAssembly." : "无法启动，需使用支持 WebGL 2 和 WebAssembly 的新版系统 WebView。");
                         });
                 }
             }
@@ -92,7 +93,7 @@ public final class MainActivity extends Activity {
                     .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try { startActivityForResult(pick, OPEN); }
-                catch (RuntimeException e) { cancelChooser(); toast("未找到可用的文件选择器。"); }
+                catch (RuntimeException e) { cancelChooser(); toast(useEnglish ? "No file picker is available." : "未找到可用的文件选择器。"); }
                 return true;
             }
         });
@@ -131,6 +132,7 @@ public final class MainActivity extends Activity {
 
     /** Synchronous chunk writes on WebView's bridge thread. No path or URI is accepted from script. */
     private final class Bridge {
+        @JavascriptInterface public void language(boolean english) { useEnglish = english; }
         private OutputStream stream;
         private Uri target;
         private int left;
@@ -146,7 +148,7 @@ public final class MainActivity extends Activity {
             left = size;
             runOnUiThread(() -> {
                 try { startActivityForResult(save, SAVE); }
-                catch (RuntimeException e) { destination(null); toast("未找到可用的保存位置。"); }
+                catch (RuntimeException e) { destination(null); toast(useEnglish ? "No save location is available." : "未找到可用的保存位置。"); }
             });
             return true;
         }

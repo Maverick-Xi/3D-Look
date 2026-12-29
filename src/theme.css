@@ -28,7 +28,7 @@ header{height:calc(var(--height) + var(--safe-top));padding:var(--safe-top) calc
 #fileMore{position:relative;width:27px;border-radius:0 9px 9px 0}
 #fileMore:before{content:'';position:absolute;left:0;height:50%;width:1px;background:#ffffff55}
 #fileMore svg,#filename svg:last-child,#style svg:last-child,#view svg{width:14px;height:14px}
-#filename{position:absolute;left:50%;transform:translateX(-50%);padding:7px 10px;max-width:calc(100vw - 660px);gap:8px;min-width:0;color:var(--ink);font-weight:550}
+#filename{position:absolute;left:50%;transform:translateX(-50%);padding:7px 10px;max-width:calc(100vw - 794px);gap:8px;min-width:0;color:var(--ink);font-weight:550}
 #filename svg{color:var(--muted)}
 #fileTitle,.ellip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #demoBadge{font-size:11px;line-height:20px;padding:0 7px;color:var(--accent);background:var(--tint);border-radius:5px;flex-shrink:0;font-weight:500}
@@ -37,6 +37,8 @@ header{height:calc(var(--height) + var(--safe-top));padding:var(--safe-top) calc
 #offline svg{color:var(--good);height:16px;width:16px}
 #headerTools .ico{width:19px;height:19px}
 #headerTools #offline .ico{height:16px;width:16px}
+#language{color:var(--icon);padding:0 7px;height:34px;gap:5px;font-size:12px;font-weight:600}
+#headerTools #language .ico{width:17px;height:17px}
 #mobileMore,#touchHints,#drawerMask{display:none}
 main{display:flex;min-height:0;flex:1;position:relative}
 aside{width:var(--side);flex-shrink:0;position:relative;z-index:4;background:var(--base);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:0 0 0 env(safe-area-inset-left)}
@@ -88,7 +90,13 @@ aside{width:var(--side);flex-shrink:0;position:relative;z-index:4;background:var
 .no-grid .dotgrid{display:none}
 #shadow{position:absolute;width:60%;height:8%;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(ellipse closest-side,var(--shine),transparent);pointer-events:none;filter:blur(5px)}
 #canvas,#drawing{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:none;cursor:grab}
+#canvas.selecting{cursor:default}
 #canvas.holding,#drawing:active{cursor:grabbing}
+#canvas.selecting.holding.left{cursor:crosshair}
+#marquee,#pivot{position:absolute;pointer-events:none}
+#marquee{border:1px solid var(--accent);background:#3d88ef26}
+#marquee.cross{border:1px dashed var(--good);background:#1bb88129}
+#pivot{width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid white;background:#ff9926;box-shadow:0 0 0 1px #8440058c,0 1px 6px #19243455}
 #canvas.measuring{cursor:crosshair}
 .panel,.chip{border:1px solid var(--stroke);box-shadow:var(--shadow);background:var(--popup);border-radius:12px}
 .chip{box-shadow:0 1px 4px #172a4710;border-radius:9px;color:var(--sub);font-size:13px;min-width:36px;min-height:36px;padding:0 9px;gap:7px}
@@ -109,9 +117,13 @@ body.collapsed #openPanel{display:inline-flex}
 #cube text{font-weight:600;font-size:15px;fill:var(--icon);pointer-events:none}
 #cube g:hover polygon{fill:var(--tint);stroke:var(--accent);stroke-width:1.9}
 #cube g:hover text{fill:var(--accent)}
+#cube:lang(en) text{font-size:11.5px}
 #view{font-size:12px;gap:4px;padding:4px 7px;color:var(--sub)}
 #axis{width:89px;height:89px;position:absolute;bottom:var(--pad);left:var(--pad);pointer-events:none;overflow:visible}
 #axis text{font-size:13px;font-weight:650}
+#axis .hit{fill:transparent}
+.sw #axis .hit,.sw #axis text{pointer-events:all;cursor:pointer}
+.sw #axis g:hover .hit{fill:var(--tint);stroke:var(--accent);stroke-width:1}
 #zoom{position:absolute;right:var(--pad);bottom:var(--pad);display:flex;align-items:center;flex-direction:column;padding:3px 2px;min-width:45px;box-shadow:0 2px 6px #16274709;gap:1px}
 #zoom button{width:36px;height:32px;color:var(--sub)}
 #zoom #percent{font-size:11px;font-weight:600;letter-spacing:-.02em;height:26px;padding:0 3px;width:auto;min-width:36px;font-variant-numeric:tabular-nums}
@@ -172,7 +184,7 @@ dialog::backdrop{background:var(--veil);backdrop-filter:blur(3px)}
 #dialogContent .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 #dialogContent .action:hover,#cancel:hover,#pageTools>button:not(.icon):hover{background:var(--blue);color:#fff}
 #dialogContent .options{display:flex;flex-direction:column;gap:14px}
-#dialogContent .settings-row{display:flex;justify-content:space-between;align-items:center;gap:7px}
+#dialogContent .settings-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:7px}
 #dialogContent .settings-row button{min-height:29px;padding:0 11px}
 #dialogContent details{margin-top:16px}
 #dialogContent summary{cursor:pointer;font-weight:550;color:var(--accent)}
@@ -196,8 +208,8 @@ dialog::backdrop{background:var(--veil);backdrop-filter:blur(3px)}
 #pageTools{bottom:var(--pad);display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center}
 body.paper #canvas,body.paper #dockWrap,body.paper #compass,body.paper #axis,body.paper #style,body.paper #grid,body.paper #shadow,body.paper .search,body.paper #collapseTree{display:none}
 @media(min-width:1600px){:root{--side:292px;--pad:28px} .node{min-height:39px;font-size:14px}#dock button{width:62px;height:58px}}
-@media(max-width:1160px){:root{--side:242px;--pad:17px}#headerTools{gap:2px}#headerTools #offline{font-size:0;gap:0;margin-right:0}#filename{max-width:calc(100vw - 590px)} #selection{top:calc(var(--pad) + 48px);max-width:calc(100% - 280px)}#axis{width:72px;height:72px}}
-@media(max-width:980px){#headerTools #offline,#headerTools .divider{display:none}header{gap:17px;padding:var(--safe-top) 13px 0}.brand{gap:6px}.brand strong{font-size:19px}.brand img{width:31px}.file-buttons .primary{padding:0 9px}#filename{max-width:calc(100vw - 515px)}#dock button{width:47px}#dock .divider{margin:0 3px}#selection{top:calc(var(--pad) + 49px)}#compass svg#cube{width:87px;height:87px}#inputHints span:last-child{display:none}}
+@media(max-width:1160px){:root{--side:242px;--pad:17px}#headerTools{gap:2px}#headerTools #offline{font-size:0;gap:0;margin-right:0}#filename{max-width:calc(100vw - 676px)} #selection{top:calc(var(--pad) + 48px);max-width:calc(100% - 280px)}#axis{width:72px;height:72px}}
+@media(max-width:980px){#headerTools #offline,#headerTools .divider{display:none}header{gap:17px;padding:var(--safe-top) 13px 0}.brand{gap:6px}.brand strong{font-size:19px}.brand img{width:31px}.file-buttons .primary{padding:0 9px}#filename{max-width:calc(100vw - 592px)}#dock button{width:47px}#dock .divider{margin:0 3px}#selection{top:calc(var(--pad) + 49px)}#compass svg#cube{width:87px;height:87px}#inputHints span:last-child{display:none}}
 @media(max-width:860px),(max-height:490px){
   :root{--side:min(315px,86vw);--height:56px;--pad:16px;--foot:30px}
   #sidebar{position:absolute;inset:0 auto 0 0;z-index:12;display:none}
@@ -205,8 +217,9 @@ body.paper #canvas,body.paper #dockWrap,body.paper #compass,body.paper #axis,bod
   body.drawer #drawerMask{display:block;position:absolute;inset:0;background:var(--veil);z-index:11}
   #openPanel{display:inline-flex}
   #headerTools>button.icon{display:none}
+  #language{padding:0 5px}
   #headerTools>button#mobileMore,#headerTools>button#theme{display:inline-flex}
-  #filename{max-width:calc(100vw - 375px);position:static;transform:none}
+  #filename{max-width:calc(100vw - 445px);position:static;transform:none}
   #inputHints{gap:13px}
   #selection{max-width:65%;top:calc(var(--pad) + 69px)}
   #tree .node{min-height:41px}
@@ -223,7 +236,10 @@ body.paper #canvas,body.paper #dockWrap,body.paper #compass,body.paper #axis,bod
   #filename{max-width:none;flex:1;padding:4px 1px;gap:4px;justify-content:center;font-size:12px}
   #filename>svg{display:none}
   #demoBadge{font-size:10px;padding:0 4px}
-  #fileMore,#headerTools>button#theme,.wide{display:none}
+  #fileMore,#headerTools>button#theme,.wide,#headerTools #language .ico{display:none}
+  #language{min-width:36px;height:38px;padding:0 4px;color:var(--accent)}
+  #dock:lang(en) button{font-size:10px;min-width:0}
+  #dock:lang(en) #measure{flex:1.25}
   .file-buttons{height:34px}
   .file-buttons .primary{padding:0 10px;border-radius:9px;gap:5px}
   #viewportTools{gap:7px}
@@ -256,7 +272,8 @@ body.paper #canvas,body.paper #dockWrap,body.paper #compass,body.paper #axis,bod
   #dialogContent{padding:15px 18px 20px}.dialogTitle{padding:11px 14px 11px 18px}
   #dialogContent .settings-row button{padding:0 8px}
 }
-@media(max-width:390px){.brand strong{font-size:16px}.brand img{width:25px}header{gap:7px}#demoBadge{display:none}#opPanel .opTitle{display:none}#toast{font-size:12px}#grid{display:none}#touchHints{font-size:0}#touchHints:before{content:"单指旋转 · 双指缩放";font-size:10px}}
+@media(max-width:390px){.brand strong{font-size:16px}.brand img{width:25px}header{gap:7px}#demoBadge{display:none}#opPanel .opTitle{display:none}#toast{font-size:12px}#grid{display:none}#touchHints{font-size:0}#touchHints:before{content:"单指旋转 · 双指缩放";font-size:10px}#touchHints:lang(en):before{content:"Drag · Pinch"}}
+@media(max-width:365px){#dock:lang(en) button{font-size:9px}}
 @media(max-height:590px){:root{--pad:11px;--height:48px;--foot:26px}.sideHead{height:44px}#infoHeader{height:38px}#dock button{height:44px;font-size:11px;gap:2px}#dock svg{height:18px;width:18px}#dock{padding:4px}#compass svg#cube{width:65px;height:65px}#axis{height:58px;width:58px}#selection{top:10px;max-width:calc(100% - 404px)}#opPanel{padding:6px 9px}#dockWrap{gap:5px}#view{font-size:11px}}
 @media(max-height:490px){footer{display:none}#compass{top:3px}#zoom{bottom:10px}#axis{bottom:10px}#selection{top:56px;max-width:64%}#dockWrap{bottom:7px}#opPanel{font-size:12px;gap:6px}#inspector{max-height:32%}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}

@@ -1,4 +1,5 @@
 // End-to-end tests load the *built* file: page. No HTTP server is involved.
+import {controls,compactEnglish} from './controls.mjs'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import path from 'node:path'
@@ -18,8 +19,8 @@ const shot=async(p,name)=>p.screenshot({path:'build/ui/'+name+'.png'})
 async function render(p){
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
 }
-async function page(viewport,touch=false){
-  const p=await browser.newPage({viewport,deviceScaleFactor:1,hasTouch:touch,isMobile:touch,offline:true,acceptDownloads:true})
+async function page(viewport,touch=false,locale='zh-CN'){
+  const p=await browser.newPage({locale,viewport,deviceScaleFactor:1,hasTouch:touch,isMobile:touch,offline:true,acceptDownloads:true})
   p.setDefaultTimeout(10000)
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,400))})
@@ -55,13 +56,13 @@ async function desktop(){
   const click=id=>p.locator('#'+id).click()
   const snap=await modelPixels(p)
   await p.mouse.move(x,y)
-  await p.mouse.down()
+  await p.mouse.down({button:'middle'})
   await p.mouse.move(x+180,y-110,{steps:9})
-  await p.mouse.up()
+  await p.mouse.up({button:'middle'})
   await p.waitForTimeout(180)
   assert.equal(snap.equals(await modelPixels(p)),false,'drag should rotate')
   await p.mouse.move(x,y)
-  await p.mouse.wheel(0,-180)
+  await p.mouse.wheel(0,180)
   await p.waitForFunction(()=>parseInt(document.querySelector('#percent').innerText)>100)
   await click('reset')
   await p.waitForTimeout(390)
@@ -215,7 +216,7 @@ async function phone(){
 // Exercise the APK's JS adapter with a mock document picker. The mock accepts
 // bytes only from the page under test. The Java host is tested separately.
 async function androidSave(){
-  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,offline:true})
+  const p=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},hasTouch:true,isMobile:true,offline:true})
   p.setDefaultTimeout(10000)
   const url='https://appassets.androidplatform.net/index.html'
   await p.route(url,r=>r.fulfill({path:'dist/3D-Look.html',contentType:'text/html; charset=utf-8'}))
@@ -269,6 +270,8 @@ async function androidSave(){
 mkdirSync('build/ui',{recursive:true})
 try{
   assert.ok(statSync('dist/3D-Look.html').size<8*1048576)
+  await controls({page,render,shot,open,file,part,drawing})
+  await compactEnglish({page,render,shot})
   await desktop()
   await phone()
   await androidSave()

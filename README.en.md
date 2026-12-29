@@ -4,27 +4,31 @@
 
 3D Look is a lightweight, offline viewer for SOLIDWORKS and STEP files. Drag a model into the window to inspect its parts, cut a section, or see how an assembly fits together. Files stay on your device. You can use the viewer without a SOLIDWORKS installation, an account, or a local server.
 
-The interface is in Simplified Chinese. The [controls guide](#controls) pairs the on-screen labels with their English meanings.
+## What changed in v1.1.0
 
-## Download v1.0.0
+- **SOLIDWORKS-style navigation is the default.** Left-click selects parts. Drag the middle button to rotate, or hold `Ctrl` while dragging it to pan. Middle-click a point to rotate around it. The previous controls are available under **Settings → Mouse controls → Classic**.
+- **Highlights and shadows stay stable when you pan or zoom.** Reflections use model coordinates and viewing direction. The viewer reuses the same ambient shadows during the gesture and after you release the mouse. See the [pixel comparison](docs/VALIDATION.md).
+- **English and Simplified Chinese are built in.** Select **EN** or **中文** at the top right, or use **Settings → Language**. The first launch uses Simplified Chinese for Chinese locales and English elsewhere. Changing languages preserves the camera, selection, section, exploded positions and measurement. File names and imported component names are left intact.
+
+## Download v1.1.0
 
 Choose **one** file for your device. Each download includes the viewer, CAD engine, and sample assembly.
 
 | Download | Size | How to run |
 | --- | ---: | --- |
-| [Windows x64](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look.exe) | 4.71 MiB | Run the portable EXE on Windows 10 or 11 with a recent Microsoft Edge WebView2 Runtime. |
-| [Standalone HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look.html) | 5.32 MiB | Save the file locally with the `.html` extension. Open it in a recent version of Edge or Chrome, even when offline. |
-| [Android preview](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look-preview.apk) | 3.62 MiB | Android 8 or later with an up-to-date system WebView supporting WebGL 2 and WebAssembly. Tested on an Android 15 emulator. |
+| [Windows x64](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.exe) | 4.75 MiB | Run the portable EXE on Windows 10 or 11 with a recent Microsoft Edge WebView2 Runtime. |
+| [Standalone HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.html) | 5.36 MiB | Save the file locally with the `.html` extension. Open it in a recent version of Edge or Chrome, even when offline. |
+| [Android preview](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look-preview.apk) | 3.63 MiB | Android 8 or later with an up-to-date system WebView supporting WebGL 2 and WebAssembly. Tested on an Android 15 emulator. |
 
-The Windows EXE is unsigned. The Android preview uses a development signing key and has yet to be tested on physical phones. See the [release notes](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.0.0) and [SHA-256 checksums](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/SHA256SUMS.txt) for the three downloads. The files are also available in [dist](dist/).
+The Windows EXE is unsigned. The Android preview uses a development signing key and has yet to be tested on physical phones. See the [release notes](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.0) and [SHA-256 checksums](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/SHA256SUMS.txt) for the three downloads. The files are also available in [dist](dist/).
 
-![3D Look showing the built-in planetary gearbox, component tree, and inspection tools](docs/desktop.png)
+![3D Look showing the built-in planetary gearbox, component tree, and inspection tools](docs/desktop-en.png)
 
 ## First look
 
-1. Open the viewer. The built-in planetary gearbox has 81 components. Select **爆炸** (Explode) on the bottom toolbar and move the slider to separate the parts.
-2. Press `Esc` or tap **×** to return to the assembled view. Select **剖切** (Section) and choose X, Y, or Z to inspect the interior.
-3. Select **打开模型** (Open model) at the top left, or **打开** (Open) on a phone. Try your own model or the [three-part flange bearing STEP sample](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/flange.step).
+1. Open the viewer. The built-in planetary gearbox has 81 components. Select **Explode** on the bottom toolbar and move the slider to separate the parts.
+2. Press `Esc` or tap **×** to return to the assembled view. Select **Section** and choose X, Y, or Z to inspect the interior.
+3. Select **Open model** at the top left, or **Open** on a phone. Try your own model or the [three-part flange bearing STEP sample](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/flange.step).
 4. To inspect a SOLIDWORKS assembly with external references, select the `.sldasm` file and its matching `.sldprt` files together. On Windows, the viewer also looks for matching part names in the assembly's local folder.
 
 ## Supported files
@@ -45,34 +49,44 @@ The Windows EXE is unsigned. The Android preview uses a development signing key 
 
 ## Controls
 
-| Action | Mouse and keyboard | Touch |
-| --- | --- | --- |
-| Rotate · 旋转 | Drag with the left mouse button | Drag with one finger |
-| Pan · 平移 | Drag with the right or middle button | Move two fingers together |
-| Zoom | Scroll the wheel | Pinch or spread two fingers |
-| Select and focus | Click to select, double-click to focus, or press `F` | Tap to select, double-tap to focus |
-| Standard views · 标准视图 | Click the view cube or press `1` through `7` | Tap the cube or the view menu |
-| Hide · 隐藏 / Isolate · 隔离 | Use the model tree or press `H` / `I` | Tap a part or open the model tree at the top left |
-| Show all · 显示全部 | Select **显示全部** | Tap **显示全部** |
-| Section · 剖切 / Explode · 爆炸 / Measure · 测距 | Press `S` / `X` / `M`. Press `Esc` to exit. | Choose a tool on the bottom bar. Tap **×** to exit. |
-| Reset · 复位 | Press `Home` | Tap **复位** |
-| Save a PNG · 保存截图 / Export GLB · 导出轻量 GLB | Press `P` for a screenshot or use the top-left file menu | Open **…** at the top right |
+The default preset follows SOLIDWORKS conventions for the [middle mouse button](https://help.solidworks.com/2025/english/SolidWorks/sldworks/r_Middle_Mouse_Button.htm) and [reference axes](https://help.solidworks.com/2025/English/SOLIDWORKS/sldworks/r_reference_triad.htm). The table covers the controls available in 3D Look.
+
+| Action | How to use it |
+| --- | --- |
+| Select parts | Left-click. `Ctrl`-click to add or remove parts. Double-click to focus. Right-click for actions. |
+| Box selection | Drag left to right to enclose whole parts in a blue window. Drag right to left to select any part crossing the dashed green window. Hold `Ctrl` to toggle the results. |
+| Rotate or pan | Drag the middle button to rotate. Hold `Ctrl` while dragging it to pan. Right-drag also pans. |
+| Set a pivot or fit | Middle-click the surface to mark a rotation centre in orange. Middle-click empty space to clear it. Double middle-click or press `F` to fit the visible model. |
+| Zoom | Scroll down to zoom in at the pointer. Reverse this in Settings. `Shift` and a vertical middle drag zoom continuously. `Z` zooms out and `Shift + Z` zooms in. |
+| Standard views | Press `Space` for the view menu. `Ctrl + 1–7` selects Front, Back, Left, Right, Top, Bottom and Isometric in that order. Plain `1–7` also work. |
+| Normal to | Click a face, then press `Ctrl + 8` or `8`. Press again to flip. The viewer uses the picked triangle normal, so curved surfaces depend on mesh detail. |
+| Adjust the view | Arrow keys rotate by 15°. Hold `Shift` for 90° or `Ctrl` to pan. Hold `Alt` and drag the middle button or use the left and right arrows to roll. |
+| Reference axes | Click X, Y or Z at the lower left to look along that axis. Click again to flip. Hold `Shift` to turn 90° or `Alt` to turn 15°. Add `Ctrl` to reverse. |
+| Hide, show, isolate | Hover over the model and press `Tab` to hide the part or `Shift + Tab` to reveal a hidden part beneath the pointer. `H` toggles visibility for the selection. `I` enters or exits isolation. |
+| Inspect and reset | `S` for Section, `X` for Explode, `M` for Measure. Press `Esc` to exit a tool or clear the selection, `Home` to reset, and `?` for help. |
+| Open and export | `Ctrl + O` opens a file. `P` saves a PNG. Select the file name or use the file menu to export a GLB. |
+
+Some browsers reserve `Ctrl` and a number for switching tabs. Use the number alone or open **Views**. With a trackpad or one mouse button, choose **Rotate** or **Pan** on the bottom toolbar and drag. Choose **Select** to switch back to box selection.
+
+**Classic** restores the v1.0 controls. Left-drag rotates, right or middle drag pans, scrolling up zooms in, and `F` focuses the selected parts first. Changing the mouse preset resets the wheel direction to that preset’s default. You can override it separately. The viewer saves your language, mouse preset and wheel direction locally.
+
+**Touch** uses one finger to rotate and two to pan or pinch. Tap to select and double-tap to focus. Tap the cube to align the view or **…** for settings and export. A single finger pans embedded drawing sheets.
 
 Exploded views support radial separation and the X, Y, and Z axes. GLB export preserves visible meshes, colours, and the current component positions, including exploded positions. Section cuts and measurement overlays stay in the viewer. A PNG captures the model view without the interface.
 
 <details>
 <summary>Exploded view and Android preview</summary>
 
-![Gearbox components separated along the Z axis](docs/exploded.png)
+![Gearbox components separated along the Z axis](docs/exploded-en.png)
 
-<img src="docs/android.png" alt="AP242 flange bearing on an Android 15 emulator in airplane mode" width="300">
+<img src="docs/android-en.png" alt="AP242 flange bearing on an Android 15 emulator in airplane mode" width="300">
 
 </details>
 
 ## Offline use and large models
 
 - The viewer reads files locally. It stores display preferences on your device. Your browser or system may separately manage its runtime updates and cache.
-- For large STEP files, choose **显示设置 → 预览质量 → 快速** (Settings → Preview quality → Fast) before opening the model. Reload an open model to apply a new tessellation setting. Changing quality cannot recover detail missing from an existing mesh.
+- For large STEP files, choose **Settings → Quality → Fast** before opening the model. Reload an open model to apply a new tessellation setting. Changing quality cannot recover detail missing from an existing mesh.
 - To view an assembly on a phone, hide unnecessary parts on the desktop and export a GLB. This lets the phone skip the CAD tessellation step. The resulting file size depends on the model.
 - In a local test of 1,115 SOLIDWORKS sample files, 1,080 yielded 3D meshes, including one partially resolved assembly. The other 35 yielded only embedded 2D images, including 20 drawings. This records what the reader could load. Geometric fidelity was not verified for every sample.
 
@@ -87,6 +101,7 @@ npm ci
 npm run build
 npm test
 npm run test:ui
+npm run test:lighting
 ```
 
 The build creates `dist/3D-Look.html` and the embedded resources for Windows. UI tests use an installed Microsoft Edge browser by default. Set `BROWSER_CHANNEL=chrome` to use Chrome.

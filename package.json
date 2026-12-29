@@ -1,12 +1,13 @@
 {
   "name": "3d-look",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Offline CAD preview for SolidWorks and STEP • 3D Look",
   "scripts": {
     "build": "node tools/build.mjs",
     "checksums": "node tools/checksums.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:ui": "node tests/ui.mjs",
+    "test:lighting": "node tests/lighting.mjs",
     "build:android": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File android/build.ps1",
     "build:win": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/build.ps1"
   },

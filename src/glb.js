@@ -66,7 +66,8 @@ export function readGlb(bytes){
         const index=prim.indices!=null?attr(prim.indices,'index'):null
         tris+=index?index.length/3:position.length/9
         if(tris>25000000||meshes.length>24000)fail()
-        meshes.push({name:clean(node.name||mesh.name)||'网格 '+(meshes.length+1),path,matrix:world.toArray(),
+        const label=clean(node.name||mesh.name)
+        meshes.push({name:label||'网格 '+(meshes.length+1),generated:!label,path,matrix:world.toArray(),
           position,normal,colors,index,rgb:base.slice(0,3).map(linearToSrgb),alpha:mat?.alphaMode==='BLEND'?base[3]:1})
       }
     }
