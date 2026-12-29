@@ -1,0 +1,32 @@
+#pragma code_page(65001)
+#include <windows.h>
+100 RCDATA "build\\desktop.html"
+102 RCDATA "build\\occt.wasm.gz"
+101 ICON "build\\look.ico"
+1 VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404b0"
+  BEGIN
+   VALUE "CompanyName", "3D Look contributors\0"
+   VALUE "FileDescription", "3D Look 离线模型预览\0"
+   VALUE "FileVersion", "1.0.0\0"
+   VALUE "InternalName", "3D-Look\0"
+   VALUE "LegalCopyright", "Copyright 2026 3D Look contributors\0"
+   VALUE "OriginalFilename", "3D-Look.exe\0"
+   VALUE "ProductName", "3D Look\0"
+   VALUE "ProductVersion", "1.0.0\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804, 1200
+ END
+END

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; connect-src {{connect}}; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>3D Look</title>
+<link rel="icon" type="image/svg+xml" href="{{icon}}">
+<style>{{styles}}</style>
+</head>
+<body>
+{{sprite}}
+<header>
+  <div class="brand"><img src="{{icon}}" alt=""><strong>3D Look</strong></div>
+  <div class="file-buttons">
+    <button id="open" class="primary" title="打开模型 (Ctrl+O)"><i data-i="FolderOpen"></i><span>打开<span class="wide">模型</span></span></button>
+    <button id="fileMore" aria-label="文件菜单" title="文件菜单" aria-haspopup="menu"><i data-i="ChevronDown"></i></button>
+  </div>
+  <input type="file" id="picker" multiple hidden>
+  <button id="filename" title="查看文件信息"><i data-i="FileBox"></i><span id="fileTitle">行星减速器.glb</span><small id="demoBadge">示例</small><i data-i="ChevronDown"></i></button>
+  <div id="headerTools">
+    <span id="offline" title="在本机处理模型，不上传文件"><i data-i="ShieldCheck"></i>离线模式</span>
+    <span class="divider"></span>
+    <button class="icon" id="snapshot" title="保存视图截图 (P)" aria-label="保存视图截图"><i data-i="Camera"></i></button>
+    <button class="icon" id="theme" title="切换深色模式" aria-label="切换主题"><i data-i="Moon"></i></button>
+    <button class="icon" id="settings" title="显示设置" aria-label="显示设置"><i data-i="Settings2"></i></button>
+    <button class="icon" id="help" title="使用帮助 (?)" aria-label="使用帮助"><i data-i="CircleHelp"></i></button>
+    <button class="icon" id="fullscreen" title="全屏预览 (F11)" aria-label="全屏预览"><i data-i="Maximize"></i></button>
+    <button class="icon" id="mobileMore" title="更多" aria-label="更多"><i data-i="Ellipsis"></i></button>
+  </div>
+</header>
+<main>
+  <div id="drawerMask"></div>
+  <aside id="sidebar">
+    <div class="sideHead">
+      <h2><i data-i="Layers"></i>模型结构</h2>
+      <button class="icon" id="collapseTree" title="全部折叠" aria-label="全部折叠"><i data-i="ChevronsDownUp"></i></button>
+      <button class="icon" id="closePanel" title="收起侧栏 (Tab)" aria-label="收起侧栏"><i data-i="PanelLeftClose"></i></button>
+    </div>
+    <label class="search">
+      <i data-i="Search"></i>
+      <input autocomplete="off" placeholder="搜索零件名称" aria-label="搜索零件" id="filter" type="search">
+    </label>
+    <div id="tree" aria-label="模型结构"></div>
+    <div id="inspector">
+      <button id="infoHeader" aria-expanded="true"><i data-i="Info"></i><b>模型信息</b><i data-i="ChevronDown"></i></button>
+      <div id="infoBody"></div>
+    </div>
+  </aside>
+  <section id="viewport">
+    <div class="dotgrid"></div>
+    <div id="shadow"></div>
+    <canvas id="canvas" aria-label="三维模型。拖动旋转，右键平移，滚轮缩放。" tabindex="0"></canvas>
+    <div id="drawing" hidden>
+      <img id="sheet" alt="文件内嵌的二维预览" draggable="false">
+      <div id="sheetNotice" class="panel"></div>
+    </div>
+    <div id="viewportTools">
+      <button id="openPanel" class="chip" title="展开模型结构 (Tab)" aria-label="展开模型结构"><i data-i="PanelLeftOpen"></i></button>
+      <button id="style" class="chip" title="显示样式" aria-haspopup="menu"><i data-i="Box"></i><span>实体着色</span><i data-i="ChevronDown"></i></button>
+      <button id="grid" class="chip" title="背景网格 (G)" aria-label="背景网格" aria-pressed="true"><i data-i="Grid3x3"></i></button>
+      <button id="warning" class="chip" title="查看文件详情" hidden><i data-i="TriangleAlert"></i><span>部分引用缺失</span></button>
+    </div>
+    <div id="compass">
+      <svg id="cube" aria-label="方位立方体" viewBox="-52 -52 104 104"></svg>
+      <button id="view" title="选择标准视图 (1–7)" aria-haspopup="menu"><span>标准视图</span><i data-i="ChevronDown"></i></button>
+    </div>
+    <svg id="axis" viewBox="-48 -48 96 96" aria-hidden="true"></svg>
+    <div id="measureLayer" hidden><svg><line id="distanceLine"></line></svg><b id="pointA">A</b><b id="pointB">B</b><span id="measureValue"></span></div>
+    <div id="selection" class="panel" hidden>
+      <span id="selectedName"></span>
+      <button class="icon" id="focusPart" title="聚焦 (F)" aria-label="聚焦"><i data-i="Focus"></i></button>
+      <button class="icon" id="hidePart" title="隐藏 (H)" aria-label="隐藏"><i data-i="EyeOff"></i></button>
+      <button class="icon" id="isolatePart" title="只显示选中项 (I)" aria-label="隔离"><i data-i="Scan"></i></button>
+      <button class="icon" id="clearSelection" title="取消选择 (Esc)" aria-label="取消选择"><i data-i="X"></i></button>
+    </div>
+    <button id="showAll" class="chip" hidden><i data-i="Eye"></i>显示全部</button>
+    <div id="zoom" class="panel">
+      <button id="plus" title="放大 (+)" aria-label="放大"><i data-i="Plus"></i></button>
+      <button id="percent" title="适应窗口">100%</button>
+      <button id="minus" title="缩小 (-)" aria-label="缩小"><i data-i="Minus"></i></button>
+    </div>
+    <div id="dockWrap">
+      <div id="opPanel" class="panel" hidden></div>
+      <nav id="dock" class="panel" aria-label="查看工具">
+        <button id="orbit" class="active" title="旋转 (R)"><i data-i="Rotate3d"></i>旋转</button>
+        <button id="pan" title="平移 (T)"><i data-i="Hand"></i>平移</button>
+        <button id="fit" title="适应窗口 (F)"><i data-i="Scan"></i>适应</button>
+        <span class="divider"></span>
+        <button id="section" title="剖切 (S)"><i data-i="Slice"></i>剖切</button>
+        <button id="explode" title="爆炸视图 (X)"><i data-i="Boxes"></i>爆炸</button>
+        <button id="measure" title="两点测距 (M)"><i data-i="Ruler"></i>测距</button>
+        <span class="divider"></span>
+        <button id="reset" title="恢复初始视图 (Home)"><i data-i="RotateCcw"></i>复位</button>
+      </nav>
+    </div>
+    <div id="pageTools" class="panel" hidden>
+      <button id="prevSheet" class="icon" aria-label="上一页"><i data-i="ChevronLeft"></i></button>
+      <span id="pageLabel"></span>
+      <button id="nextSheet" class="icon" aria-label="下一页"><i data-i="ChevronRight"></i></button>
+      <span class="divider"></span>
+      <button id="fitSheet"><i data-i="Scan"></i>适应</button>
+      <button id="edraw" hidden><i data-i="ExternalLink"></i>用 eDrawings 查看</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <span id="inputHints"><span><i data-i="MousePointer2"></i>左键旋转</span><span><i data-i="Hand"></i>右键平移</span><span><i data-i="Mouse"></i>滚轮缩放</span><span><i data-i="Focus"></i>双击聚焦</span></span>
+  <span id="touchHints">单指旋转　双指缩放与平移</span>
+  <span id="status"></span>
+</footer>
+<div id="toast" role="status" hidden></div>
+<div id="menu" class="panel" hidden role="menu"></div>
+<div id="dropping" hidden><div><i data-i="FolderInput"></i><b>松开以预览模型</b><span>装配体和引用的零件可以一起拖入</span></div></div>
+<dialog id="dialog">
+  <div class="dialogTitle"><h2 id="dialogHead"></h2><button id="closeDialog" class="icon" title="关闭 (Esc)" aria-label="关闭"><i data-i="X"></i></button></div>
+  <div id="dialogContent"></div>
+</dialog>
+<div id="loading" hidden>
+  <div class="panel"><div class="spinner"></div><strong id="progress"></strong><p id="progressFile"></p><button id="cancel">取消加载</button></div>
+</div>
+<noscript>3D Look 需要运行本地 JavaScript 和 WebGL 2，请使用现代浏览器打开。</noscript>
+<script id="cad-worker" type="text/plain">{{worker}}</script>
+<script id="occt-loader" type="text/plain">{{occt}}</script>
+<script id="occt-wasm" type="text/plain">{{wasm}}</script>
+<script id="demo-file" type="text/plain">{{demo}}</script>
+<script id="notices" type="text/plain">{{licenses}}</script>
+<script>{{app}}</script>
+</body>
+</html>

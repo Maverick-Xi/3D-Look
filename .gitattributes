@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.apk binary
+*.exe binary
+*.png binary
+*.jpg binary
+*.glb binary
+*.step text eol=lf
+dist/3D-Look.html binary
+licenses/** -text
