@@ -1,18 +1,22 @@
 # 3D-Look
 
+**简体中文** · [English](README.en.md)
+
 把零件或装配体拖进窗口，就能在本机旋转、剖切、拆开查看。3D Look 是一款中文离线 CAD 预览工具，面向 SOLIDWORKS 和 STEP 文件。无需账号、本地服务器或安装 SOLIDWORKS，也不会写回源模型。
 
-## 下载 1.0.0
+## 下载 v1.0.0
+
+[查看首版发布说明](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.0.0) · [下载 SHA-256 校验清单](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/SHA256SUMS.txt)
 
 | 版本 | 大小 | 使用方式 |
 | --- | ---: | --- |
-| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/raw/refs/heads/main/dist/3D-Look.exe) | 4.71 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
-| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/raw/refs/heads/main/dist/3D-Look.html) | 5.32 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
-| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/raw/refs/heads/main/dist/3D-Look-preview.apk) | 3.62 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
+| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look.exe) | 4.71 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
+| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look.html) | 5.32 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
+| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/3D-Look-preview.apk) | 3.62 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
 
-**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/raw/refs/heads/main/examples/flange.step) 试用。只需下载对应平台的一个文件。
+**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.0.0/flange.step) 试用。只需下载对应平台的一个文件。
 
-如果浏览器直接显示 HTML 源码，可在 [dist 目录](dist/) 点开对应文件并选择 **Download raw file**。请保留 `.html` 扩展名。Windows 程序未做商业代码签名，发布文件可对照 [SHA-256 校验值](dist/SHA256SUMS.txt) 核验。
+如需从 [dist 目录](dist/) 直接下载，请点开文件并选择 **Download raw file**。HTML 版请保留 `.html` 扩展名。Windows 程序未做代码签名，Android 预览版尚未在实体手机上测试。
 
 ![Windows 与桌面浏览器的实际查看界面，示例模型为行星减速器](docs/desktop.png)
 
@@ -38,7 +42,7 @@
 | 旋转、平移、缩放 | 左键拖动、右键或中键拖动、滚轮 | 单指拖动、双指平移、双指捏合 |
 | 选中、聚焦 | 单击、双击或按 `F` | 点按、双击 |
 | 切换方向 | 点击右上角方位立方体，或按 `1–7` | 点方位立方体或「标准视图」 |
-| 隐藏、隔离、恢复 | 结构树的眼睛、`H`、`I`、「全部显示」 | 从左上角展开结构树或直接点选部件 |
+| 隐藏、隔离、恢复 | 结构树的眼睛、`H`、`I`、「显示全部」 | 从左上角展开结构树或直接点选部件 |
 | 剖切、爆炸、测距 | `S`、`X`、`M`，按 `Esc` 退出 | 底部工具栏，点 × 退出 |
 | 复位 | `Home` | 底部「复位」 |
 | 截图、导出 | `P` 或左上角文件菜单 | 右上角「…」 |
