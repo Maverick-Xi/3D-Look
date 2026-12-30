@@ -541,6 +541,17 @@ function fileInfo(){
   let extra=''
   if(SW.includes(ext(current.name))){
     extra+=note(isPaper()?'显示源文件内嵌的二维位图，清晰度和页数由保存时的内容决定。': '显示保存时的三角网格。不同的配置、隐藏状态和外观可能与 SolidWorks 重建结果不同。')
+    if(!isPaper()&&doc.colorParts!=null){
+      extra+=row(bi('有颜色记录的零件或实体','Parts with colour data'),doc.colorParts+' / '+viewer.items.length)
+      if(viewer.canCompareColors){
+        extra+='<div class="settings-row"><strong>'+bi('颜色来源','Colours')+'</strong>'+
+          segment([['saved',bi('保存的外观','Appearance')],['part',bi('零件底色','Part base')]],viewer.baseColors?'part':'saved','paint')+'</div>'+
+          '<p class="source">'+bi('有底色的零件可以暂时忽略面色和装配体配色。截图与 GLB 按当前选择导出。','Part base hides face and assembly overrides where a base colour is available. PNG and GLB exports use your selection.')+'</p>'
+      }
+      if(doc.colorParts<viewer.items.length)extra+=note(doc.format==='SLDASM'?
+        bi('部分零件没有可读的颜色，已用默认色显示。可同时选择装配和配套的 SLDPRT 再打开。','Parts without readable colours use the default shade. Try opening the assembly with its SLDPRT files.'):
+        bi('未读到完整的外观颜色，缺失的部分使用默认色。','Missing appearance colours are shown in the default shade.'),true)
+    }
     if(doc.fromSibling)extra+=note(bi('有 '+doc.fromSibling+' 个实例从配套零件或内部引用中补充，建议核对零件配置。','Instances loaded from part references: '+doc.fromSibling+'. Check the part configuration.'),true)
     if(doc.missing?.length)extra+=note(bi('缺少显示数据，以下引用未显示。可同时选择装配和零件文件重新加载。','Missing display data. Open the assembly and its parts together. Missing references: ')+doc.missing.slice(0,30).map(n=>n==='未知引用'?bi(n,'Unknown reference'):n).join(bi('、',', '))+(doc.missing.length>30?'…':''),true)
   }else if(doc.isDemo)extra+=note('内置装配示例，省略前盖以便观察传动结构。仅用于演示浏览操作。')
@@ -552,6 +563,10 @@ function fileInfo(){
   if(others.length)extra+='<h3>'+bi('本次选择的其他文件','Other files in this selection')+'</h3><div class="choices">'+others.slice(0,160).map((f,i)=>'<button data-choice="'+i+'" title="'+esc(f.name)+'">'+icon('FileBox')+'<span class="ellip">'+esc(f.name)+'</span></button>').join('')+'</div>'
   modal('文件信息',data+extra+actions(allowED()?button('viewED','用 eDrawings 查看','ExternalLink'):'',
     ready()?button('exportHere','导出 GLB','Download'):'',button('otherFile','打开模型','FolderOpen')))
+  for(const b of $('dialogContent').querySelectorAll('[data-paint]'))b.onclick=()=>{
+    viewer.useBaseColors(b.dataset.paint==='part')
+    selectOption(b)
+  }
   if(allowED())setClick('viewED',()=>openED())
   if(ready())setClick('exportHere',exportModel)
   setClick('otherFile',choose)
@@ -562,6 +577,12 @@ function setQuality(q){
   storage.set('quality',q)
   viewer.quality=q
   viewer.resize()
+}
+function selectOption(button){
+  for(const el of button.parentNode.children){
+    el.classList.toggle('active',button===el)
+    el.setAttribute('aria-pressed',String(button===el))
+  }
 }
 function settings(){
   const option=(name,list,value,cmd)=>'<div class="settings-row"><strong>'+t(name)+'</strong>'+segment(list,value,cmd)+'</div>'
@@ -575,8 +596,8 @@ function settings(){
     option('预览质量',[['fast','快速'],['balanced','均衡'],['fine','精细']],quality,'quality')+
     '</div>'+note(isSW()?bi('中键旋转，Ctrl + 中键平移，Shift + 中键缩放。左键选择或框选，右键打开快捷菜单。','Middle drag rotates. Hold Ctrl to pan or Shift to zoom. Left drag selects parts. Right-click for actions.'):
       bi('左键旋转，右键或中键平移，双击零件聚焦。','Left drag rotates. Right or middle drag pans. Double-click a part to focus.'))+
-    '<p class="source">'+bi('快速模式降低分辨率并关闭环境阴影。精细模式增加曲面细分和内存占用。细分精度在重新打开模型时生效。',
-      'Fast reduces resolution and disables ambient shadows. Fine adds surface detail and uses more memory. Reload CAD files to change tessellation.')+'</p>'+
+    '<p class="source">'+bi('均衡和精细模式在放大停稳后自动提高清晰度。更改曲面细分精度后，请重新加载 STEP 等文件。SolidWorks 使用文件内已有网格。快速模式降低分辨率并关闭环境阴影。',
+      'Balanced and Fine sharpen close-ups once you stop moving. Reload STEP and other CAD files to change tessellation. SolidWorks uses saved meshes. Fast reduces resolution and disables ambient shadows.')+'</p>'+
     actions(isCAD?button('reloadCAD','按当前质量重新加载','RefreshCw'):'',button('settingsDone','完成','Check')))
   for(const b of $('dialogContent').querySelectorAll('.seg button'))b.onclick=()=>{
     if(b.dataset.lang){language(b.dataset.lang);settings();return}
@@ -589,10 +610,7 @@ function settings(){
     if(b.dataset.theme)setTheme(b.dataset.theme==='dark')
     if(b.dataset.grid)setGrid(b.dataset.grid==='yes')
     if(b.dataset.quality)setQuality(b.dataset.quality)
-    for(const el of b.parentNode.children){
-      el.classList.toggle('active',b===el)
-      el.setAttribute('aria-pressed',String(b===el))
-    }
+    selectOption(b)
   }
   if(isCAD)setClick('reloadCAD',()=>loadFiles(files,current))
   setClick('settingsDone',()=>$('dialog').close())
@@ -630,7 +648,7 @@ function help(){
     bi('SLDPRT 和 SLDASM 读取已保存的显示网格。缺少网格时尝试显示缩略图。SLDDRW 显示内嵌二维图页。需要完整几何时请导出 STEP。',
        'SLDPRT and SLDASM use the saved display mesh or an embedded thumbnail. SLDDRW shows embedded 2D sheets. Export a self-contained STEP for missing geometry.')+'</p>'+
     '<details><summary>'+bi('快捷键','Keyboard shortcuts')+'</summary>'+shortcuts.map(pair=>row(...pair)).join('')+'</details>'+
-    '<p class="source">3D Look · v1.1.0<br>'+bi('本地解析，不上传文件，不写回源文件。仅在本机记录偏好。','Files stay on your device. Original files remain unchanged. Preferences are stored locally.')+'</p>'+
+    '<p class="source">3D Look · v1.1.1<br>'+bi('本地解析，不上传文件，不写回源文件。仅在本机记录偏好。','Files stay on your device. Original files remain unchanged. Preferences are stored locally.')+'</p>'+
     '<details id="licenses"><summary>'+bi('第三方组件及许可','Third-party notices and licences')+'</summary><pre id="licenseText"></pre></details>'+
     actions(button('tryDemo','打开内置示例','Boxes')))
   $('licenses').ontoggle=()=>{if($('licenseText'))$('licenseText').textContent=$('notices').textContent}

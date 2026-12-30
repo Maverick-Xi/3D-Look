@@ -26,6 +26,14 @@ try{
     writeFileSync(prefix+key+'.png',Buffer.from(value.split(',')[1],'base64'))
   console.log('mean absolute channel difference (0–255)',result.metrics)
   assert.deepEqual(errors,[])
+  console.log('16x ledge contrast',result.ledge)
+  assert.ok(result.ledge.bleed<1,'ambient shadow leaked onto the raised face')
+  assert.ok(result.ledge.shadow>12,'the shadow beneath the ledge was lost')
+  const widths=result.widths
+  console.log('drawing buffer widths',widths)
+  assert.equal(widths.during,widths.normal)
+  assert.ok(widths.balanced>=widths.normal*1.3&&widths.fine>widths.balanced)
+  assert.equal(widths.fast,widths.normal)
   for(const [name,diff] of Object.entries(result.metrics)){
     assert.ok(diff.samples>1000,name+' has too few matching model pixels')
     if(name==='turn'||name==='ao')assert.ok(diff.avg>1,name+' should affect shading')

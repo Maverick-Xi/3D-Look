@@ -58,6 +58,19 @@ test('STEP AP203 and AP214 references retain 18 meshes, IGES and BREP read solid
   assert.equal((await cad('cube-10x10mm/Cube 10x10.igs')).format,'IGES')
   assert.equal((await cad('cax-if-brep/as1_pe_203.brep')).format,'BREP')
 })
+// Measure the inward error at the midpoint of each polygon chord on the
+// 120 mm outer rim and the 32 mm bore. Only use edges on the same circle.
+function chordError({index,position:p},r,z){
+  let max=0,count=0
+  for(let i=0;i<index.length;i++){
+    const a=3*index[i],b=3*index[i%3===2?i-2:i+1]
+    if([a,b].some(j=>Math.abs(Math.hypot(p[j],p[j+1])-r)>1e-4||Math.abs(p[j+2]-z)>1e-4))continue
+    count++
+    max=Math.max(max,r-.5*Math.hypot(p[a]+p[b],p[a+1]+p[b+1]))
+  }
+  assert.ok(count>=16)
+  return max
+}
 test('AP242 retains component colors, 120 × 120 × 52 mm bounds and quality settings',async()=>{
   const bytes=readFileSync('examples/flange.step')
   let count=0
@@ -73,6 +86,9 @@ test('AP242 retains component colors, 120 × 120 × 52 mm bounds and quality set
     })
     for(const [axis,want] of [120,120,52].entries())
       assert.ok(Math.abs(hi[axis]-lo[axis]-want)<(quality==='fast'?.6:.1))
+    const [outer,bore]=({fast:[.25,.2],balanced:[.032,.023],fine:[.01,.0061]})[quality]
+    assert.ok(chordError(m.meshes[0],60,11)<outer)
+    assert.ok(chordError(m.meshes[1],16,43)<bore)
     assert.ok(m.triangles>count)
     count=m.triangles
   }

@@ -4,23 +4,23 @@
 
 3D Look is a lightweight, offline viewer for SOLIDWORKS and STEP files. Drag a model into the window to inspect its parts, cut a section, or see how an assembly fits together. Files stay on your device. You can use the viewer without a SOLIDWORKS installation, an account, or a local server.
 
-## What changed in v1.1.0
+## What changed in v1.1.1
 
-- **SOLIDWORKS-style navigation is the default.** Left-click selects parts. Drag the middle button to rotate, or hold `Ctrl` while dragging it to pan. Middle-click a point to rotate around it. The previous controls are available under **Settings → Mouse controls → Classic**.
-- **Highlights and shadows stay stable when you pan or zoom.** Reflections use model coordinates and viewing direction. The viewer reuses the same ambient shadows during the gesture and after you release the mouse. See the [pixel comparison](docs/VALIDATION.md).
-- **English and Simplified Chinese are built in.** Select **EN** or **中文** at the top right, or use **Settings → Language**. The first launch uses Simplified Chinese for Chinese locales and English elsewhere. Changing languages preserves the camera, selection, section, exploded positions and measurement. File names and imported component names are left intact.
+- **More SOLIDWORKS colours survive import.** The viewer reads saved face and body colours in SLDPRT files and honours separate colours on instances of the same part in SLDASM assemblies. Dark paint also retains more detail.
+- **Check the colour source.** Select the file name to see how many parts have colour data. Where the file provides both, switch between **Appearance** and **Part base**. PNG and GLB exports follow your choice.
+- **Sharper close-ups.** Balanced and Fine increase rendering resolution once you stop zooming. Shadows stay on the correct side of holes and steps. STEP, IGES, and BREP use finer curves. See the [zoom comparison and measurements](docs/VALIDATION.md).
 
-## Download v1.1.0
+## Download v1.1.1
 
 Choose **one** file for your device. Each download includes the viewer, CAD engine, and sample assembly.
 
 | Download | Size | How to run |
 | --- | ---: | --- |
-| [Windows x64](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.exe) | 4.75 MiB | Run the portable EXE on Windows 10 or 11 with a recent Microsoft Edge WebView2 Runtime. |
-| [Standalone HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.html) | 5.36 MiB | Save the file locally with the `.html` extension. Open it in a recent version of Edge or Chrome, even when offline. |
-| [Android preview](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look-preview.apk) | 3.63 MiB | Android 8 or later with an up-to-date system WebView supporting WebGL 2 and WebAssembly. Tested on an Android 15 emulator. |
+| [Windows x64](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.exe) | 4.76 MiB | Run the portable EXE on Windows 10 or 11 with a recent Microsoft Edge WebView2 Runtime. |
+| [Standalone HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.html) | 5.37 MiB | Save the file locally with the `.html` extension. Open it in a recent version of Edge or Chrome, even when offline. |
+| [Android preview](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look-preview.apk) | 3.64 MiB | Android 8 or later with an up-to-date system WebView supporting WebGL 2 and WebAssembly. Tested on an Android 15 emulator. |
 
-The Windows EXE is unsigned. The Android preview uses a development signing key and has yet to be tested on physical phones. See the [release notes](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.0) and [SHA-256 checksums](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/SHA256SUMS.txt) for the three downloads. The files are also available in [dist](dist/).
+The Windows EXE is unsigned. The Android preview uses a development signing key and has yet to be tested on physical phones. See the [release notes](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.1) and [SHA-256 checksums](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/SHA256SUMS.txt) for the three downloads. The files are also available in [dist](dist/).
 
 ![3D Look showing the built-in planetary gearbox, component tree, and inspection tools](docs/desktop-en.png)
 
@@ -28,15 +28,16 @@ The Windows EXE is unsigned. The Android preview uses a development signing key 
 
 1. Open the viewer. The built-in planetary gearbox has 81 components. Select **Explode** on the bottom toolbar and move the slider to separate the parts.
 2. Press `Esc` or tap **×** to return to the assembled view. Select **Section** and choose X, Y, or Z to inspect the interior.
-3. Select **Open model** at the top left, or **Open** on a phone. Try your own model or the [three-part flange bearing STEP sample](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/flange.step).
+3. Select **Open model** at the top left, or **Open** on a phone. Try your own model or the [three-part flange bearing STEP sample](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/flange.step).
 4. To inspect a SOLIDWORKS assembly with external references, select the `.sldasm` file and its matching `.sldprt` files together. On Windows, the viewer also looks for matching part names in the assembly's local folder.
+5. Use **EN** or **中文** at the top right to switch languages. Your view, selection, active tools, and imported file names stay intact. You can also choose **Settings → Language**.
 
 ## Supported files
 
 | Format | Preview | Limitations |
 | --- | --- | --- |
 | SOLIDWORKS part `.sldprt` | Saved display mesh and available appearance data | If the file has no usable mesh, the viewer tries its embedded 2D thumbnail. |
-| SOLIDWORKS assembly `.sldasm` | Saved meshes, component hierarchy, instance placements, and visibility where available | Missing display data or references can result in a partial assembly. Select the warning or the file name to inspect missing items. |
+| SOLIDWORKS assembly `.sldasm` | Saved meshes, component hierarchy, instance placements, colours, and visibility where available | Missing display data or references can result in a partial assembly. Select the warning or the file name to inspect missing items. |
 | SOLIDWORKS drawing `.slddrw` | Embedded 2D sheet images with page controls, pan, and zoom | Image resolution and sheet count depend on what was saved. Vector drawing reconstruction is unavailable. |
 | STEP `.stp` `.step` `.p21` | Surfaces, solids, and embedded assemblies, converted to millimetres | Tested with AP203, AP214, and AP242 samples. Export the entire assembly and its geometry into one file. |
 | IGES `.igs` `.iges` and BREP `.brep` `.brp` | Solids and surfaces that can be triangulated | Wire-only geometry, points, or external references may be omitted. |
@@ -46,6 +47,12 @@ The Windows EXE is unsigned. The Android preview uses a development signing key 
 **SOLIDWORKS compatibility.** The viewer reads display data stored in the file. It cannot rebuild features, solve mates, or switch configurations. If a saved view is incomplete, export a self-contained STEP file from the original CAD application. The Windows version also offers a shortcut to eDrawings when a local installation is detected.
 
 **Measurement accuracy.** Bounding boxes, section fills, and point-to-point distances are estimates based on the displayed mesh. Tessellation, open surfaces, and assumed units can affect the results. Verify manufacturing and inspection dimensions in the original CAD model.
+
+### Checking colours and fine details
+
+For assemblies, 3D Look preserves the saved configuration geometry and instance colours. Selecting the matching parts can fill in missing appearance data. Parts without a readable colour use a default shade. **Part base** hides overrides only where the file provides a base colour. Reopening the file restores **Appearance**. Textures, decals, complex materials, and other display states may look different in SOLIDWORKS.
+
+For smoother holes, select **Settings → Quality → Fine** and reload the STEP file. Native SOLIDWORKS files use their saved display meshes. Higher rendering resolution smooths their edges, but the file limits the available geometry. If you need finer curves, try exporting a STEP file from the original application.
 
 ## Controls
 

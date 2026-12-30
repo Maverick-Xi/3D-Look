@@ -4,7 +4,7 @@ import * as T from 'three'
 // HDR, cube map or environment downloads. All shading is in linear RGB.
 const vertex=/* glsl */`
   varying vec3 vN;
-  varying vec2 studio;
+  varying vec3 studio;
   varying vec3 tint;
   #include <clipping_planes_pars_vertex>
   void main(){
@@ -18,16 +18,17 @@ const vertex=/* glsl */`
     gl_Position=projectionMatrix*mvPosition;
     // The scene root already centres the import in world space. Applying only
     // view rotation keeps the light rig independent of pan, zoom and aspect.
-    studio=(mat3(viewMatrix)*(modelMatrix*vec4(position,1.0)).xyz).xy;
+    studio=mat3(viewMatrix)*(modelMatrix*vec4(position,1.0)).xyz;
     #include <clipping_planes_vertex>
   }
 `
 const fragment=/* glsl */`
   varying vec3 vN;
-  varying vec2 studio;
+  varying vec3 studio;
   varying vec3 tint;
   uniform float lightScale;
-  uniform vec3 occlusionFrame;
+  uniform vec4 occlusionFrame;
+  uniform highp sampler2D occlusionDepth;
   uniform highp sampler2D occlusionMap;
   uniform vec3 base;
   uniform float alpha;
@@ -36,6 +37,25 @@ const fragment=/* glsl */`
   uniform float sketch;
   #include <clipping_planes_pars_fragment>
 
+  // Interpolate the cached occlusion only across neighbouring samples of
+  // this surface. A tap across a hole or step belongs to a different depth.
+  float shadow(vec3 normal){
+    float size=float(textureSize(occlusionMap,0).x);
+    vec2 p=((studio.xy-occlusionFrame.xy)*occlusionFrame.z+.5)*size-.5;
+    float z=.5-(studio.z-occlusionFrame.w)*occlusionFrame.z*(2./3.);
+    vec2 f=fract(p);
+    vec4 w=vec4(1.-f.x,f.x,1.-f.x,f.x)*vec4(1.-f.y,1.-f.y,f.y,f.y);
+    vec4 ao,dist;
+    for(int i=0;i<4;i++){
+      ivec2 q=ivec2(floor(p))+ivec2(i%2,i/2);
+      ao[i]=texelFetch(occlusionMap,q,0).r;
+      dist[i]=texelFetch(occlusionDepth,q,0).r;
+    }
+    vec4 gap=abs(dist-z)*(1.5*size*max(.2,abs(normal.z)));
+    w*=1.-smoothstep(vec4(1.1),vec4(2.4),gap);
+    float sum=dot(w,vec4(1.));
+    return sum>.001?dot(ao,w)/sum:1.;
+  }
   float strip(float x, float a, float w, float blur){
     return 1.0-smoothstep(w,w+blur,abs(x-a));
   }
@@ -43,7 +63,7 @@ const fragment=/* glsl */`
     #include <clipping_planes_fragment>
     vec3 n=normalize(vN);
     if(!gl_FrontFacing)n=-n;
-    vec3 r=reflect(normalize(vec3(studio*lightScale,-1.)),n);
+    vec3 r=reflect(normalize(vec3(studio.xy*lightScale,-1.)),n);
     float v=clamp(n.z,0.,1.);
     vec3 body=base*tint;
     vec3 key=normalize(vec3(-.52,.79,.54));
@@ -66,8 +86,7 @@ const fragment=/* glsl */`
     col=mix(col,vec3(.027,.24,.95)*(.62+kd*.6)+.1*light,.63*selected);
     col=mix(col,base,sketch);
     if(occlusionFrame.z>0. && alpha>=.999){
-      vec2 uv=(studio-occlusionFrame.xy)*occlusionFrame.z+.5;
-      col*=texture2D(occlusionMap,uv).r;
+      col*=shadow(n);
     }
     gl_FragColor=vec4(max(col,vec3(.0)),alpha);
     #include <colorspace_fragment>
@@ -76,14 +95,14 @@ const fragment=/* glsl */`
 export function surface(item,mode,dark,lighting){
   const wire=mode==='wire',xray=mode==='xray'
   const opacity=xray?.31:wire?.57:item.alpha
-  const rgb=item.color
+  const rgb=item.useBase?item.partBase:item.color
   const colored=Math.max(rgb.r,rgb.g,rgb.b)-Math.min(rgb.r,rgb.g,rgb.b)
   const gloss=item.isDemo?(colored>.1?.61:.72):.38
   const material=new T.ShaderMaterial({
     vertexShader:vertex,fragmentShader:fragment,uniforms:{...lighting,
       base:{value:wire?new T.Color(dark?0x91baff:0x2b4975):rgb},
       selected:{value:item.selected?1:0},alpha:{value:opacity},gloss:{value:gloss},sketch:{value:wire?1:0}
-    },vertexColors:!!item.geo.attributes.color,side:T.DoubleSide,clipping:true,
+    },vertexColors:!item.useBase&&!!item.geo.attributes.color,side:T.DoubleSide,clipping:true,
     transparent:opacity<.999,depthWrite:opacity>=.999,wireframe:wire,
     polygonOffset:mode==='edges',polygonOffsetFactor:1,polygonOffsetUnits:1,
   })
@@ -151,7 +170,8 @@ export class AmbientPass{
     this.camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
     this.uniforms={
       lightScale:{value:1},
-      occlusionFrame:{value:new T.Vector3()},
+      occlusionFrame:{value:new T.Vector4(0,0,0,0)},
+      occlusionDepth:{value:this.depth.depthTexture},
       occlusionMap:{value:this.ao.texture}
     }
     this.generation=0
@@ -178,7 +198,7 @@ export class AmbientPass{
     cam.updateProjectionMatrix()
     const projected=center.applyQuaternion(cam.quaternion.clone().invert())
     this.scale=.5/radius
-    frame.set(projected.x,projected.y,this.scale)
+    frame.set(projected.x,projected.y,this.scale,projected.z)
     this.depth.setSize(size,size)
     this.ao.setSize(size,size)
     const u=this.mat.uniforms

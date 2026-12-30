@@ -35,12 +35,12 @@ export function readGlb(bytes){
     if(isIndex?(cols!==1||code===5126):isColor?cols<3:(cols!==3||code!==5126))fail()
     allocated+=len*(isIndex?4:12)
     if(allocated>460*1048576) throw Error('GLB 网格过大，无法轻量预览。')
-    const arr=isIndex?(width>2?new Uint32Array(len):new Uint16Array(len)):isColor?new Uint8Array(3*len):new Float32Array(3*len)
+    const arr=isIndex?(width>2?new Uint32Array(len):new Uint16Array(len)):isColor?new Uint16Array(3*len):new Float32Array(3*len)
     let p=0
     for(let i=0;i<len;i++)for(let j=0;j<(isIndex?1:3);j++){
       const off=bin+start+i*stride+j*width
       const num=code===5126?v.getFloat32(off,true):width===4?word(off):width===2?v.getUint16(off,true):v.getUint8(off)
-      arr[p++]=isColor?Math.round(255*Math.min(1,Math.max(0,num/(width===1?255:width===2?65535:1)))):num
+      arr[p++]=isColor?Math.round(65535*Math.min(1,Math.max(0,num/(width===1?255:width===2?65535:1)))):num
     }
     cache.set(key,arr)
     return arr
@@ -86,7 +86,7 @@ export function writeGlb(items){
   const g={asset:{version:'2.0',generator:'3D Look'},scene:0,scenes:[{nodes:[0]}],
     nodes:[{scale:[.001,.001,.001],children:[]}],meshes:[],materials:[],bufferViews:[],accessors:[],buffers:[]}
   let length=0
-  const chunks=[], ids=new Map(), groups=new Map()
+  const chunks=[], ids=new Map(), groups=new Map(), colorIds=new Map()
   function append(array,kind,box){
     if(ids.has(array))return ids.get(array)
     const index=kind==='SCALAR'
@@ -110,14 +110,18 @@ export function writeGlb(items){
     // Viewport centring lives on the parent and never changes document coordinates.
     const attrs={POSITION:append(a.position.array,'VEC3',geo.boundingBox)}
     if(a.normal)attrs.NORMAL=append(a.normal.array,'VEC3')
-    if(a.color) {
+    if(a.color&&!item.useBase) {
       // Four-byte aligned vertex strides are required by glTF.
-      const colors=new Float32Array(a.color.count*3)
-      for(let i=0;i<colors.length;i++)colors[i]=a.color.array[i]/(a.color.normalized?255:1)
-      attrs.COLOR_0=append(colors,'VEC3')
+      const source=a.color.array
+      if(!colorIds.has(source)){
+        const scale=a.color.normalized?(source instanceof Uint16Array?65535:255):1
+        const colors=Float32Array.from(source,n=>n/scale)
+        colorIds.set(source,append(colors,'VEC3'))
+      }
+      attrs.COLOR_0=colorIds.get(source)
     }
     const alpha=item.alpha??1
-    const mat={name:item.name,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[...item.color.toArray(),alpha],metallicFactor:.28,roughnessFactor:.4}}
+    const mat={name:item.name,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[...(item.useBase?item.partBase:item.color).toArray(),alpha],metallicFactor:.28,roughnessFactor:.4}}
     if(alpha<1)mat.alphaMode='BLEND'
     const primitive={attributes:attrs,mode:4,material:g.materials.push(mat)-1}
     if(geo.index)primitive.indices=append(geo.index.array,'SCALAR')

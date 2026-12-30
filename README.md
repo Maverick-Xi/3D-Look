@@ -4,23 +4,23 @@
 
 把零件或装配体拖进窗口，就能在本机旋转、剖切、拆开查看。3D Look 是一款支持简体中文与英文的离线 CAD 预览工具，面向 SOLIDWORKS 和 STEP 文件。无需账号、本地服务器或安装 SOLIDWORKS，也不会写回源模型。
 
-## v1.1.0 更新
+## v1.1.1 更新
 
-- **操作更接近 SOLIDWORKS**。默认左键选择和框选，中键旋转，`Ctrl` 加中键平移。中键单击表面可设置旋转中心，按 `Space` 打开标准视图。习惯旧版的用户可以在「显示设置 → 鼠标操作」中选「经典」。
-- **平移、缩放时光影保持稳定**。高光跟随模型和观察方向，平移或滚轮缩放复用环境阴影，松开鼠标时不会重新切换明暗。查看[同一表面的像素对比](docs/VALIDATION.md)。
-- **随时切换中英文**。点击右上角的 **EN** 或 **中文**，也可在「显示设置 → 界面语言」中选择。第一次使用时，中文环境默认简体中文，其他环境默认英文。切换后保留当前视角、选中项、剖切、爆炸和测距状态，用户文件名和零件原名保持不变。
+- **恢复更多 SOLIDWORKS 配色**。读取 SLDPRT 保存的面色和实体色，保留 SLDASM 中各实例单独指定的颜色。修复部分装配体单独打开时整片灰色、重复零件互相串色和深色面变黑的问题。
+- **核对颜色来源**。点击顶部文件名，查看有颜色记录的零件或实体数量。如果文件同时提供底色和不同的外观，可在「保存的外观」和「零件底色」间切换。截图和 GLB 会使用当前配色。
+- **放大看得更清楚**。均衡和精细模式在放大停稳后自动提高渲染分辨率，减少孔口和台阶处的阴影锯齿。STEP、IGES 和 BREP 的圆弧细分也更密。查看[同一个孔的放大对比和测试数据](docs/VALIDATION.md)。
 
-## 下载 v1.1.0
+## 下载 v1.1.1
 
-[查看 v1.1.0 发布说明](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.0) · [下载 SHA-256 校验清单](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/SHA256SUMS.txt)
+[查看 v1.1.1 发布说明](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.1) · [下载 SHA-256 校验清单](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/SHA256SUMS.txt)
 
 | 版本 | 大小 | 使用方式 |
 | --- | ---: | --- |
-| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.exe) | 4.75 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
-| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look.html) | 5.36 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
-| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/3D-Look-preview.apk) | 3.63 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
+| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.exe) | 4.76 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
+| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.html) | 5.37 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
+| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look-preview.apk) | 3.64 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
 
-**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.0/flange.step) 试用。只需下载对应平台的一个文件。
+**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/flange.step) 试用。只需下载对应平台的一个文件。
 
 如需从 [dist 目录](dist/) 直接下载，请点开文件并选择 **Download raw file**。HTML 版请保留 `.html` 扩展名。Windows 程序未做代码签名，Android 预览版尚未在实体手机上测试。
 
@@ -31,7 +31,7 @@
 | 格式 | 能看到的内容 | 使用建议 |
 | --- | --- | --- |
 | `.sldprt` | 保存时的零件三角网格及可读外观 | 缺少三维显示数据时尝试显示文件内嵌缩略图 |
-| `.sldasm` | 保存的装配网格、可读层级、实例位置与显示状态 | 优先使用内嵌数据。缺件时同时选择装配体和配套的 `.sldprt` |
+| `.sldasm` | 保存的装配网格、可读层级、实例位置、单独配色与显示状态 | 优先使用内嵌数据。缺件时同时选择装配体和配套的 `.sldprt` |
 | `.slddrw` | 内嵌二维图页，可翻页、平移和缩放 | 清晰度和可见页数取决于源文件，没有矢量尺寸或工程图重建 |
 | `.stp` `.step` `.p21` | 本地解析曲面、实体和内嵌装配，统一换算到毫米 | 已测试 AP203、AP214、AP242 样例。跨软件交换时建议把装配和几何保存到同一个文件 |
 | `.igs` `.iges` `.brep` `.brp` | 可网格化的实体和曲面 | 纯线条、点或外部引用可能无法显示 |
@@ -41,7 +41,15 @@
 
 **尺寸仅供参考**　包围盒、剖切填充和两点测距均来自三角网格。曲面离散误差、开放曲面和单位假设都会影响读数。请用原始 CAD 模型核验加工和检测尺寸。
 
+### 颜色或细节不符合预期时
+
+打开装配体时，可把同目录的 `.sldprt` 和 `.sldasm` 一起选中。查看器优先使用装配体保存的形状与实例配色，再用配套零件补充可匹配的外观。找不到颜色的部分用默认色显示。「零件底色」仅对有可用底色的部件生效，重新打开文件会恢复「保存的外观」。贴图、贴花、复杂材质和其他显示状态可能与源软件不同。
+
+想看更细的圆孔时，在「显示设置 → 预览质量」选「精细」，再点「按当前质量重新加载」。此操作可重新细分 STEP 等曲面文件。SLDPRT 和 SLDASM 使用保存时的网格，放大时能改善显示效果。若轮廓仍有折线，可从源软件导出 STEP。
+
 ## 浏览操作
+
+点击右上角的 **EN** 或 **中文** 可切换语言，模型、视角、选择、剖切、爆炸和测距状态均保留。也可在「显示设置 → 界面语言」中选择。首次使用时，中文系统默认简体中文，其他系统默认英文。
 
 默认采用 SOLIDWORKS 风格的[中键操作](https://help.solidworks.com/2025/english/SolidWorks/sldworks/r_Middle_Mouse_Button.htm)和[坐标轴操作](https://help.solidworks.com/2025/English/SOLIDWORKS/sldworks/r_reference_triad.htm)。下表列出 3D Look 实际支持的操作。
 

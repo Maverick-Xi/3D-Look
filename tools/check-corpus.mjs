@@ -9,7 +9,7 @@ const files=readdirSync(root,{recursive:true}).filter(s=>/\.sld(?:asm|prt|drw)$/
 const grouped={}
 for(const file of files){
   const kind=extname(file).toLowerCase().slice(1)
-  const g=grouped[kind]??={total:0,mesh:0,preview:0,failed:0,partial:0,ref:0,maxTriangles:0,maxObjects:0,times:[]}
+  const g=grouped[kind]??={total:0,mesh:0,preview:0,failed:0,partial:0,ref:0,instances:0,colorParts:0,faceColors:0,maxTriangles:0,maxObjects:0,times:[]}
   const full=join(root,file)
   const start=performance.now()
   g.total++
@@ -22,6 +22,9 @@ for(const file of files){
     const doc=await decodeModel(readFileSync(full),basename(file),{resolve})
     if(doc.meshes.length){
       g.mesh++
+      g.instances+=doc.meshes.length
+      g.colorParts+=doc.colorParts??0
+      if(doc.meshes.some(m=>m.colors))g.faceColors++
       if(doc.missing?.length)g.partial++
       if(doc.fromSibling)g.ref++
       g.maxTriangles=Math.max(g.maxTriangles,doc.triangles)

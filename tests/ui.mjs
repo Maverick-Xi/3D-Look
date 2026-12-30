@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url'
 import path from 'node:path'
 import {readFileSync,statSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {part,assembly,drawing} from './synthetic.mjs'
+import {part,assembly,drawing,coloredPart,coloredAssembly} from './synthetic.mjs'
 import {decodeModel} from '../src/importers.js'
 const browser=await chromium.launch({
   channel:process.env.BROWSER_CHANNEL||'msedge',headless:true,
@@ -46,6 +46,27 @@ async function modelPixels(p){
   assert.ok(buf.length>3000)
   assert.equal(buf.readUInt32BE(),0x89504e47)
   return buf
+}
+async function paintedPixels(p,base=false){
+  const image=await modelPixels(p)
+  const result=await p.evaluate(async encoded=>{
+    const pixels=Uint8Array.from(atob(encoded),s=>s.charCodeAt(0))
+    const bitmap=await createImageBitmap(new Blob([pixels],{type:'image/png'}))
+    const canvas=document.createElement('canvas')
+    canvas.width=bitmap.width;canvas.height=bitmap.height
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(bitmap,0,0);bitmap.close()
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data
+    let red=0,blue=0
+    for(let i=0;i<data.length;i+=4){
+      const r=data[i],g=data[i+1],b=data[i+2]
+      if(r>90&&r>1.6*Math.max(g,b))red++
+      if(b>90&&b>1.6*Math.max(g,r))blue++
+    }
+    return {red,blue}
+  },image.toString('base64'))
+  assert.ok(result.blue>5000&&(base?result.red===0:result.red>5000),JSON.stringify(result))
+  console.log('rendered red and blue pixels',result)
 }
 async function desktop(){
   const p=await page({width:1440,height:920})
@@ -133,6 +154,53 @@ async function desktop(){
   await open(p,file('导出再读.glb',data))
   await open(p,file('中文零件.SLDPRT',part()))
   assert.match(await p.locator('#infoBody').innerText(),/10/)
+  await click('filename')
+  assert.match(await p.locator('#dialogContent').innerText(),/0 \/ 1/)
+  await click('closeDialog')
+  const paint=coloredPart({faces:[[220,10,8],[2,4,6],null]})
+  await open(p,file('face-colours.SLDPRT',paint))
+  await p.keyboard.press('1')
+  await p.waitForTimeout(410)
+  await paintedPixels(p)
+  await click('filename')
+  assert.match(await p.locator('#dialogContent').innerText(),/1 \/ 1/)
+  await click('exportHere')
+  const [painted]=await Promise.all([p.waitForEvent('download'),click('saveGLB')])
+  const restored=await decodeModel(readFileSync(await painted.path()),'colours.glb')
+  const original=await decodeModel(paint,'original.SLDPRT')
+  assert.deepEqual(restored.meshes[0].colors,original.meshes[0].colors)
+  await click('filename')
+  const paintMode=kind=>p.locator('[data-paint='+kind+']')
+  assert.equal(await paintMode('saved').getAttribute('aria-pressed'),'true')
+  await paintMode('part').click()
+  await click('closeDialog')
+  await paintedPixels(p,true)
+  await click('filename')
+  assert.equal(await paintMode('part').getAttribute('aria-pressed'),'true')
+  await click('exportHere')
+  const [plain]=await Promise.all([p.waitForEvent('download'),click('saveGLB')])
+  const plainMesh=(await decodeModel(readFileSync(await plain.path()),'part-base.glb')).meshes[0]
+  assert.deepEqual(plainMesh.rgb.map(n=>Math.round(n*255)),[18,59,210])
+  assert.ok(!plainMesh.colors)
+  await click('filename')
+  await paintMode('saved').click()
+  await click('closeDialog')
+  await paintedPixels(p)
+  await click('filename')
+  await paintMode('part').click()
+  await click('closeDialog')
+  await open(p,file('per-instance.SLDASM',coloredAssembly()))
+  await p.keyboard.press('1')
+  await p.waitForTimeout(410)
+  await paintedPixels(p)
+  await click('language')
+  await click('filename')
+  assert.match(await p.locator('#dialogContent').innerText(),/Parts with colour data/)
+  assert.equal(await paintMode('saved').getAttribute('aria-pressed'),'true')
+  assert.equal(await paintMode('part').innerText(),'Part base')
+  await shot(p,'colours-en')
+  await click('closeDialog')
+  await click('language')
   await open(p,file('缓存装配体.SLDASM',assembly()))
   assert.match(await p.locator('#status').innerText(),/2 个零件/)
   await open(p,[file('plate.SLDPRT',part()),file('外部装配.sldasm',assembly(false))],'外部装配.sldasm')
@@ -189,11 +257,15 @@ async function phone(){
   await touch('touchEnd',[])
   await render(p)
   assert.notEqual(await p.locator('#cube').innerHTML(),cube)
+  const width=()=>p.locator('#canvas').evaluate(el=>el.width)
+  const normal=await width()
   await touch('touchStart',[[135,334],[239,391]])
   await touch('touchMove',[[83,281],[297,435]])
   await touch('touchEnd',[])
   await render(p)
-  assert.ok(parseInt(await p.locator('#percent').innerText())>130)
+  assert.ok(parseInt(await p.locator('#percent').innerText())>160)
+  await p.waitForTimeout(300)
+  assert.ok(await width()>normal&&await width()<normal*1.2)
   await p.locator('#reset').tap()
   await p.locator('#section').tap()
   await p.locator('[data-axis=z]').tap()
@@ -201,6 +273,13 @@ async function phone(){
   await shot(p,'mobile-cut')
   await p.locator('#end').tap()
   await open(p,fixture('cube-units/cube-mm.step'))
+  await open(p,file('touch-colours.SLDASM',coloredAssembly()))
+  await p.locator('#filename').tap()
+  const base=p.locator('[data-paint=part]')
+  await base.tap()
+  assert.equal(await base.getAttribute('aria-pressed'),'true')
+  await shot(p,'colours-mobile')
+  await p.locator('#closeDialog').tap()
   await open(p,file('mobile.SLDASM',assembly()))
   for(const [width,height] of [[320,650],[415,910],[844,390],[655,342],[1080,690]]){
     await p.setViewportSize({width,height})

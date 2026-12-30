@@ -66,23 +66,34 @@ function readObj(bytes,name){
 }
 
 function rgbOf(color){
-  return color?.length>=3 && color.slice(0,3).every(v=>Number.isFinite(v)&&v>=0&&v<=1) ? color.slice(0,3) : normalColor
+  if(!color||color.length<3)return normalColor
+  const rgb=Array.from(color.slice(0,3))
+  return rgb.every(v=>Number.isFinite(v)&&v>=-1e-6&&v<=1.000001)?rgb.map(v=>Math.max(0,Math.min(1,v))):normalColor
 }
-function addFaceColors(m,faces,linearFaces=false){
+function addFaceColors(m,faces,linearFaces=false,cache){
   if(!faces?.some(f=>f.color))return m
-  const colors=new Uint8Array(m.position.length)
-  const linear=rgb=>rgbOf(rgb).map(v=>Math.round(srgbToLinear(v)*255))
+  // Rounding linear values to eight bits turns dark sRGB paints into black.
+  // Share a normalised 16-bit attribute for identical part instances.
+  const cached=cache?.get(faces)
+  if(cached&&cached.position===m.position&&m.rgb.every((v,i)=>v===cached.base[i])){
+    m.rgb=[1,1,1]
+    m.colors=cached.colors
+    return m
+  }
+  const colors=new Uint16Array(m.position.length)
+  const linear=rgb=>rgbOf(rgb).map(v=>Math.round(srgbToLinear(v)*65535))
   const c=linear(m.rgb)
   for(let k=0;k<colors.length;k+=3){colors[k]=c[0];colors[k+1]=c[1];colors[k+2]=c[2]}
   for(const f of faces) {
     if(!f.color)continue
-    const col=linearFaces?rgbOf(f.color).map(v=>Math.round(v*255)):linear(f.color)
+    const col=linearFaces?rgbOf(f.color).map(v=>Math.round(v*65535)):linear(f.color)
     const end=Math.min((f.last+1)*3,m.index?.length??m.position.length/3)
     for(let i=f.first*3;i<end;i++){
       const j=(m.index?m.index[i]:i)*3
       colors[j]=col[0];colors[j+1]=col[1];colors[j+2]=col[2]
     }
   }
+  cache?.set(faces,{position:m.position,base:m.rgb,colors})
   m.rgb=[1,1,1]
   m.colors=colors
   return m
@@ -96,7 +107,7 @@ function cadDocument(o,kind,bytes,quality){
   }
   const q=quality==='fine'?1:quality==='fast'?-1:0
   const params={linearUnit:'millimeter',linearDeflectionType:'bounding_box_ratio',
-    linearDeflection:q>0?.00035:q<0?.005:.001,angularDeflection:q>0?.15:q<0?.65:.29}
+    linearDeflection:q>0?.0002:q<0?.005:.00065,angularDeflection:q>0?.11:q<0?.65:.21}
   let result
   try { result=o[method](bytes,params) } catch {throw Error(format+' 解析失败。文件可能不完整、过大或包含不支持的几何。')}
   if(!result?.success||!result.meshes?.length)throw Error('未从 '+format+' 中读出曲面或实体。若为外部引用装配，请先导出为单个 STEP 文件。')
@@ -167,12 +178,14 @@ export async function decodeModel(bytes,name,{kernel,resolve,quality='balanced'}
   let doc
   if(SW.includes(kind)){
     const r=await parseSW(bytes,name,resolve)
+    const cache=new WeakMap()
     const meshes=r.meshes.map(m=>addFaceColors({
       name:clean(m.name)||'零件',generated:!!m.generated||!clean(m.name),position:m.position,normal:m.normal,
       rgb:rgbOf(m.color),alpha:m.opacity,hidden:!!m.isHidden,matrix:m.matrix,
+      partBase:m.partBase&&(m.brepFaces?.length||m.partBase.some((v,i)=>v!==m.color?.[i]))?rgbOf(m.partBase):null,
       path:m.assemblyPath?.split('/').slice(0,-1).map(s=>s.split('@')[0])
-    },m.brepFaces))
-    doc={format:r.format,meshes,config:r.config,missing:r.missing,fromSibling:r.fromSibling,sheets:r.sheets}
+    },m.brepFaces,false,cache))
+    doc={format:r.format,meshes,colorParts:r.meshes.filter(m=>m.hasOriginalColor).length,config:r.config,missing:r.missing,fromSibling:r.fromSibling,sheets:r.sheets}
   }else if(CAD.includes(kind)) doc=cadDocument(kernel,kind,bytes,quality)
   else if(kind==='stl')doc=readStl(bytes,titleOf(name))
   else if(kind==='obj')doc=readObj(bytes,titleOf(name))

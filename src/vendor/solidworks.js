@@ -7,6 +7,7 @@
 import * as fflate from 'fflate';
 
 import { parseXml as coreParseXml } from './xmlParser.js';
+import {partDisplayColors,assemblyDisplayColors} from '../sw-appearance.js';
 
 
 
@@ -763,6 +764,7 @@ export function meshFromTables(data, tables) {
     position: finalPos,
     normal: finalNorm,
     triangles: writeIdx / 9,
+    tableCount: tables.length,
     tableRanges
   };
 }
@@ -1821,7 +1823,6 @@ export function extractPerFaceAppearances(blocks, dlData, tables, tableRanges, p
     appearance.faceVisualPropsById.size > 0;
   if (!hasOverrides) return [];
 
-  const fallbackBase = appearance.baseColor || DEFAULT_COLOR;
   const brepFaces = [];
   let matchedOverrides = 0;
 
@@ -1878,7 +1879,7 @@ export function extractPerFaceAppearances(blocks, dlData, tables, tableRanges, p
       assignedColor = appearance.featureColorsById.get(dlFeatId);
       matchedOverrides++;
     } else {
-      assignedColor = fallbackBase;
+      assignedColor = null;
     }
 
     /** @type {Record<string, any>} */
@@ -1889,7 +1890,7 @@ export function extractPerFaceAppearances(blocks, dlData, tables, tableRanges, p
       last: range.last,
       triangleCount: range.triangleCount,
       areaMm2: range.areaMm2,
-      color: assignedColor.slice(),
+      color: assignedColor?.slice() ?? null,
       surfaceType: 'freeform'
     };
     if (assignedVp && assignedVp.opacity < 0.999) faceObj.opacity = assignedVp.opacity;
@@ -1956,10 +1957,14 @@ export function extractRawMeshesFromBlocks(blocks) {
     ? Array.from(appearance.bodyColorsById.values())
     : [];
 
+  const saved = partDisplayColors(dlData, allTables);
+  let offset = 0;
   const rawMeshes = [];
   for (let b = 0; b < bodyTableGroups.length; b++) {
     const grpTables = bodyTableGroups[b];
     const mesh = meshFromTables(dlData, grpTables);
+    const firstTable = offset;
+    offset += grpTables.length;
     if (!mesh || mesh.triangles === 0) continue;
 
     const faceColors = extractPerFaceAppearances(blocks, dlData, grpTables, mesh.tableRanges, appearance);
@@ -1971,6 +1976,11 @@ export function extractRawMeshesFromBlocks(blocks) {
       if (bodyVp.color) /** @type {any} */ (mesh).color = bodyVp.color.slice();
       if (bodyVp.opacity < 0.999) /** @type {any} */ (mesh).opacity = bodyVp.opacity;
       if (typeof bodyVp.shininess === 'number') /** @type {any} */ (mesh).shininess = bodyVp.shininess;
+    }
+    if (saved) {
+      if (saved.base) mesh.color = saved.base;
+      mesh.partBase = saved.base || appearance?.baseColor || mesh.color;
+      applyDisplayColors(mesh, saved.colors, firstTable);
     }
     rawMeshes.push(mesh);
   }
@@ -2057,9 +2067,8 @@ function normalizeChainPath(fullPath) {
  */
 function injectAppearanceOntoConfigMesh(targetMesh, sourceAppearanceData) {
   if (!targetMesh || !sourceAppearanceData) return;
-  if (sourceAppearanceData.color && !targetMesh.color) {
-    targetMesh.color = sourceAppearanceData.color.slice();
-  }
+  const base = sourceAppearanceData.mesh?.color || sourceAppearanceData.color;
+  if (base && !targetMesh.color) targetMesh.color = base.slice();
   if (typeof sourceAppearanceData.opacity === 'number' && sourceAppearanceData.opacity < 0.999) {
     targetMesh.opacity = sourceAppearanceData.opacity;
   }
@@ -2070,7 +2079,8 @@ function injectAppearanceOntoConfigMesh(targetMesh, sourceAppearanceData) {
     ? sourceAppearanceData.mesh.brepFaces
     : [];
   const dstRanges = Array.isArray(targetMesh.tableRanges) ? targetMesh.tableRanges : [];
-  if (srcFaces.length > 0 && dstRanges.length === srcFaces.length) {
+  if (srcFaces.length > 0 && dstRanges.length === srcFaces.length &&
+      dstRanges.every((r,i)=>srcFaces[i].tableIndex==null || srcFaces[i].tableIndex===r.tableIndex)) {
     targetMesh.brepFaces = dstRanges.map((r, idx) => {
       const sf = srcFaces[idx];
       /** @type {Record<string, any>} */
@@ -2081,7 +2091,7 @@ function injectAppearanceOntoConfigMesh(targetMesh, sourceAppearanceData) {
         last: r.last,
         triangleCount: r.triangleCount,
         areaMm2: r.areaMm2,
-        color: sf && sf.color ? sf.color.slice() : (targetMesh.color ? targetMesh.color.slice() : DEFAULT_COLOR.slice()),
+        color: sf?.color?.slice() ?? null,
         surfaceType: 'freeform'
       };
       if (sf && sf.opacity !== undefined) f.opacity = sf.opacity;
@@ -2089,6 +2099,20 @@ function injectAppearanceOntoConfigMesh(targetMesh, sourceAppearanceData) {
       return f;
     });
   }
+}
+
+// Map colours by original table index, including empty descriptors. A component
+// with a single colour needs no per-vertex buffer.
+function applyDisplayColors(mesh, colors, firstTable = 0) {
+  if (!colors?.length || !mesh.tableRanges?.length) return;
+  const ranges = mesh.tableRanges;
+  if (!ranges.some(r => colors[firstTable+r.tableIndex])) return;
+  const tint = (r,i) => colors[firstTable+r.tableIndex] || mesh.brepFaces?.[i]?.color || mesh.color;
+  const first = tint(ranges[0],0);
+  if (first && ranges.every((r,i)=>{const c=tint(r,i);return c && c[0]===first[0] && c[1]===first[1] && c[2]===first[2]})) {
+    mesh.color = first;
+    mesh.brepFaces = [];
+  } else mesh.brepFaces = ranges.map((r,i)=>({...r,color:tint(r,i)}));
 }
 
 async function parseAssembly(blocks, fileName, siblingResolver) {
@@ -2138,7 +2162,21 @@ async function parseAssembly(blocks, fileName, siblingResolver) {
   const storedMeshes = dirBlock ? decodeComponentMeshes(blocks, entries) : new Map();
 
   const asmAppearance = extractVisualStates(blocks);
-  const asmDocColor = asmAppearance ? asmAppearance.baseColor : extractLegacyFallbackColor(blocks);
+  const asmDocColor = asmAppearance?.baseColor;
+  let display = new Map();
+  const dlBlock = findDisplayListsBlock(blocks);
+  if (dlBlock && entries.length) {
+    try { display = assemblyDisplayColors(dlBlock.inflate(), entries); }
+    catch { /* A damaged optional display stream must not discard usable meshes. */ }
+  }
+  const leafCounts = new Map();
+  for (const e of entries) {
+    const key = normalizeChainPath(e.name).split('/').pop();
+    leafCounts.set(key, (leafCounts.get(key)||0)+1);
+  }
+  // Repeated components can share one immutable face palette. Apply an
+  // occurrence override only after resolving the common configuration.
+  const colorCache = new WeakMap();
   const embeddedDataCache = new Map();
   const siblingDataCache = new Map();
   const virtualCompByKey = new Map();
@@ -2297,6 +2335,8 @@ async function parseAssembly(blocks, fileName, siblingResolver) {
       // 1. Authoritative configuration geometry from FaceTessellations/*
       let configMesh = null;
       const entry = byName.get(fullPath);
+      const occurrence = display.get(fullPath.toLowerCase());
+      let saved = occurrence;
       if (entry) {
         let target = entry;
         const seen = new Set();
@@ -2307,11 +2347,14 @@ async function parseAssembly(blocks, fileName, siblingResolver) {
         }
         if (target) {
           const stored = storedMeshes.get(target.id) || null;
+          // Repeated occurrences share the definition's body/face colours only.
+          if (!saved?.colors?.length) saved = display.get(target.name.toLowerCase()) || occurrence;
           if (stored && stored.triangles > 0) {
             configMesh = {
               position: stored.position,
               normal: stored.normal,
               triangles: stored.triangles,
+              tableCount: stored.tableCount,
               tableRanges: stored.tableRanges,
               brepFaces: [],
               color: null,
@@ -2327,8 +2370,16 @@ async function parseAssembly(blocks, fileName, siblingResolver) {
       const partData = await resolvePartData(child, a.swName || '');
       let rawMesh = null;
       if (configMesh) {
-        injectAppearanceOntoConfigMesh(configMesh, partData);
-        rawMesh = configMesh;
+        const cached = colorCache.get(configMesh.position);
+        if (cached && cached.saved === saved && cached.partData === partData) {
+          rawMesh = cached.mesh;
+        } else {
+          injectAppearanceOntoConfigMesh(configMesh, partData);
+          if (saved?.base) configMesh.color = saved.base;
+          if (saved?.colors?.length === configMesh.tableCount) applyDisplayColors(configMesh, saved.colors);
+          rawMesh = configMesh;
+          colorCache.set(configMesh.position, {saved, partData, mesh:rawMesh});
+        }
       } else if (partData && partData.mesh && partData.mesh.triangles > 0) {
         rawMesh = partData.mesh;
         fromSibling++;
@@ -2354,19 +2405,19 @@ async function parseAssembly(blocks, fileName, siblingResolver) {
       let asmCompColor = null;
       if (asmAppearance) {
         const normPath = normalizeChainPath(fullPath);
+        const unique = (leafCounts.get(normPath.split('/').pop())||0) <= 1;
         asmCompVp =
           (normPath && asmAppearance.componentVisualPropsByPath.get(normPath)) ||
-          asmAppearance.componentVisualPropsByName.get(meshName) ||
-          asmAppearance.componentVisualPropsByName.get(meshName.toLowerCase()) ||
+          (unique && asmAppearance.componentVisualPropsByName.get(meshName.toLowerCase())) ||
           null;
         asmCompColor =
           (normPath && asmAppearance.componentColorsByPath.get(normPath)) ||
-          asmAppearance.componentColorsByName.get(meshName) ||
-          asmAppearance.componentColorsByName.get(meshName.toLowerCase()) ||
+          (unique && asmAppearance.componentColorsByName.get(meshName.toLowerCase())) ||
           null;
       }
 
-      const extractedColor = rawMesh.color || (partData ? partData.color : null);
+      if (occurrence?.override) asmCompColor = occurrence.override;
+      const extractedColor = rawMesh.color || partData?.color;
       const partColor = asmCompColor || extractedColor || asmDocColor || DEFAULT_COLOR.slice();
       const meshBrepFaces = asmCompColor ? [] : transformed.brepFaces;
       const opacity = (asmCompVp && asmCompVp.opacity < 0.999)
@@ -2382,7 +2433,8 @@ async function parseAssembly(blocks, fileName, siblingResolver) {
         assemblyPath: fullPath, matrix: transform,
         opacity,
         shininess,
-        hasOriginalColor: Boolean(asmCompColor || extractedColor || asmDocColor)
+        partBase: partData?.mesh?.partBase || saved?.base || partData?.color || extractedColor,
+        hasOriginalColor: Boolean(asmCompColor || extractedColor || asmDocColor || meshBrepFaces?.some(f=>f.color))
       });
       meshObj.id = meshIdx;
       placedMeshes.push(meshObj);
@@ -2426,7 +2478,9 @@ export async function parse(buffer, fileName, siblingResolver) {
       const partMesh = buildMeshObject(bodyName, rm.position, rm.normal, bodyColor, rm.brepFaces, {
         opacity,
         shininess,
-        hasOriginalColor: Boolean(bodyColor)
+        generated: rawMeshes.length > 1,
+        partBase: rm.partBase || docAppearance?.baseColor || bodyColor,
+        hasOriginalColor: Boolean(bodyColor || rm.brepFaces?.some(f=>f.color))
       });
       partMesh.id = meshes.length;
       meshes.push(partMesh);

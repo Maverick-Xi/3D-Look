@@ -93,8 +93,19 @@ export class Viewer{
     }
     this.invalidate()
   }
-  setResolution(moving){
-    const scale=moving&&(this.triangles>400000 || this.pixelRatio>1.42 || this.reduceDpi)?Math.min(this.pixelRatio,1):this.pixelRatio
+  setResolution(rotating,still=true){
+    // Refine a settled close-up without changing CSS coordinates, projection
+    // or the object-space lighting pass. Keep the buffer during small pans.
+    let scale=this.pixelRatio
+    if(rotating&&(this.triangles>400000||scale>1.42||this.reduceDpi))scale=Math.min(scale,1)
+    const compact=this.ambient.compact, fine=this.quality==='fine'
+    const close=this.items.length&&this.fitSpan>=this.span*1.6
+    if(!rotating&&!this.reduceDpi&&this.triangles<2500000&&
+       (still?close:this.ratio>this.pixelRatio)){
+      const budget=compact?(fine?3400000:2350000):(fine?6800000:4500000)
+      const boost=compact?(fine?1.25:1.125):(fine?1.65:1.35)
+      scale=Math.max(scale,Math.min(scale*boost,compact?2.5:3,Math.sqrt(budget/(this.w*this.h))))
+    }
     if(this.dims.x===this.w&&this.dims.y===this.h&&this.ratio===scale)return
     this.ratio=scale
     this.dims.set(this.w,this.h)
@@ -104,16 +115,19 @@ export class Viewer{
     const items=[], cache=new Map(), box=new T.Box3()
     try{
       for(const [id,m] of doc.meshes.entries()){
-        let geo=cache.get(m.position)
-        if(!geo||m.colors||geo.index?.array!==(m.index??undefined)||m.normal&&geo.attributes.normal?.array!==m.normal){
+        let variants=cache.get(m.position)
+        if(!variants){variants=new Map();cache.set(m.position,variants)}
+        let geo=variants.get(m.colors)
+        if(!geo||geo.index?.array!==(m.index??undefined)||m.normal&&geo.attributes.normal?.array!==m.normal){
           geo=geometry(m)
-          if(!m.colors)cache.set(m.position,geo)
+          variants.set(m.colors,geo)
         }
         const matrix=m.matrix?new T.Matrix4().fromArray(m.matrix):new T.Matrix4()
         const bounds=actualBounds(geo,matrix)
         const center=bounds.getCenter(vec())
         const color=new T.Color().setRGB(...m.rgb,T.SRGBColorSpace)
         const item={id,name:m.name,generated:m.generated,path:m.path||[],isDemo:!!doc.isDemo,geo,bounds,center,color,
+          partBase:m.partBase?new T.Color().setRGB(...m.partBase,T.SRGBColorSpace):null,
           alpha:m.alpha??1,hidden:m.hidden,selected:false,base:matrix,offset:vec()}
         const mesh=item.mesh=new T.Mesh(geo,surface(item,'solid',this.dark,this.ambient.uniforms))
         if(item.alpha>=.999)mesh.layers.enable(2)
@@ -129,6 +143,7 @@ export class Viewer{
     }catch(e){free(items);throw e}
     this.clear()
     this.items=items
+    this.canCompareColors=items.some(it=>it.partBase)
     this.triangles=doc.triangles
     this.explodeAxis=doc.isDemo?'z':'radial'
     this.box=box
@@ -163,6 +178,7 @@ export class Viewer{
     this.root.clear()
     free(this.items)
     this.items=[]
+    this.canCompareColors=this.baseColors=false
     this.section=null
     this.renderer.clippingPlanes=[]
     this.root.position.set(0,0,0)
@@ -253,6 +269,19 @@ export class Viewer{
       }
     }
     this.mode=mode
+    this.invalidate()
+  }
+  // Switch the current view and exports together. The source palettes and
+  // geometry remain shared and untouched. A new document resets this choice.
+  useBaseColors(enabled){
+    if(!this.canCompareColors||this.baseColors===enabled)return
+    this.baseColors=enabled
+    for(const it of this.items){
+      if(!it.partBase)continue
+      it.useBase=enabled
+      it.mesh.material.dispose()
+      it.mesh.material=surface(it,this.mode,this.dark,this.ambient.uniforms)
+    }
     this.invalidate()
   }
   highlight(ids){
@@ -353,7 +382,7 @@ export class Viewer{
   draw(still=true){
     const r=this.renderer
     if(this.lost||!this.w||!this.h)return
-    this.setResolution(!still&&(!!this.tween||!!this.rotating))
+    this.setResolution(!still&&(!!this.tween||!!this.rotating),still)
     this.updateCamera()
     r.setRenderTarget(null)
     r.clippingPlanes=this.section?[this.getPlane()]:[]

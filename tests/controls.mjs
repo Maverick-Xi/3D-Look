@@ -28,6 +28,8 @@ export async function controls({page,render,shot,open,file,part,drawing}){
   const active=id=>by(id).getAttribute('aria-pressed')
   const samePosition=(a,b,dx=0,dy=0)=>assert.ok(a&&b&&Math.abs(a.x+dx-b.x)<.8&&Math.abs(a.y+dy-b.y)<.8,
     'pivot drift '+JSON.stringify({a,b,dx,dy}))
+  const pixelWidth=()=>by('canvas').evaluate(el=>el.width)
+  const normalWidth=await pixelWidth()
   const bounds=await by('canvas').boundingBox()
   const x=Math.round(bounds.x+bounds.width*.45),y=Math.round(bounds.y+bounds.height*.48)
   const drag=async(button,startX,startY,dx,dy,key)=>{
@@ -79,10 +81,13 @@ export async function controls({page,render,shot,open,file,part,drawing}){
   for(let i=0;i<3;i++)await p.mouse.wheel(0,55)
   await render(p)
   assert.ok(await zoom()>beforeWheel)
+  await settle()
+  assert.ok(await pixelWidth()>normalWidth*1.25)
   samePosition(center,await marker(),42,-26)
   await p.mouse.dblclick(x,y,{button:'middle'})
   await settle()
   assert.equal(await zoom(),100)
+  assert.equal(await pixelWidth(),normalWidth)
   assert.equal(await by('pivot').isVisible(),false)
   await press('Home')
   await settle()
