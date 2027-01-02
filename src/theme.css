@@ -165,6 +165,8 @@ footer{height:calc(var(--foot) + var(--safe-bottom));padding:0 calc(19px + env(s
 #menu svg{width:16px;height:16px}
 #menu button.chosen{color:var(--accent)}
 #menu button kbd,#menu button .tick{color:var(--muted);margin-left:auto}
+#menu .destination{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:11px;color:var(--muted)}
+#menu .destination svg{width:13px;height:13px}
 #menu hr{border:0;border-top:1px solid var(--line);margin:5px}
 kbd{font:12px 'Segoe UI',system-ui,sans-serif;border-radius:4px;padding:2px 5px;min-width:21px;text-align:center;background:var(--pale);border:1px solid var(--line);color:var(--sub)}
 #toast{position:fixed;bottom:calc(var(--foot) + var(--safe-bottom) + var(--pad) + 85px);left:50%;transform:translateX(-50%);max-width:min(90%,500px);z-index:40;pointer-events:none;padding:9px 17px;border-radius:10px;background:#132338ed;color:#fff;font-size:13px;box-shadow:var(--shadow)}

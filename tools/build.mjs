@@ -20,7 +20,7 @@ const bundle=async p=>(await build({
 fs.mkdirSync('dist',{recursive:true})
 fs.mkdirSync('build',{recursive:true})
 let html=read('src/index.html')
-const dynamic='ArrowLeftRight Blend Box Boxes Camera Check ChevronDown ChevronRight ChevronsDownUp ChevronsUpDown CircleHelp Cuboid Download ExternalLink Eye EyeOff FileBox FileImage FolderOpen Info Maximize Minimize Moon RefreshCw RotateCcw Settings2 Square Sun Triangle X'
+const dynamic='ArrowLeftRight Blend Box Boxes Camera Check ChevronDown ChevronRight ChevronsDownUp ChevronsUpDown CircleHelp Cuboid Download ExternalLink Eye EyeOff FileBox FileImage FolderOpen Heart Info Maximize Minimize Moon RefreshCw RotateCcw Settings2 Square Sun Triangle X'
 const ids=new Set(dynamic.split(' '))
 html=html.replace(/<i data-i="(.+?)"><\/i>/g,(_,i)=>{
   ids.add(i)

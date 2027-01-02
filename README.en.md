@@ -4,23 +4,23 @@
 
 3D Look is a lightweight, offline viewer for SOLIDWORKS and STEP files. Drag a model into the window to inspect its parts, cut a section, or see how an assembly fits together. Files stay on your device. You can use the viewer without a SOLIDWORKS installation, an account, or a local server.
 
-## What changed in v1.1.1
+## What changed in v1.1.2
 
-- **More SOLIDWORKS colours survive import.** The viewer reads saved face and body colours in SLDPRT files and honours separate colours on instances of the same part in SLDASM assemblies. Dark paint also retains more detail.
-- **Check the colour source.** Select the file name to see how many parts have colour data. Where the file provides both, switch between **Appearance** and **Part base**. PNG and GLB exports follow your choice.
-- **Sharper close-ups.** Balanced and Fine increase rendering resolution once you stop zooming. Shadows stay on the correct side of holes and steps. STEP, IGES, and BREP use finer curves. See the [zoom comparison and measurements](docs/VALIDATION.md).
+Choose **Support the author** to open the [3D Look repository on GitHub](https://github.com/Maverick-Xi/3D-Look). On desktop, click the arrow beside **Open model**. On a phone, tap **…** in the top right. The link is the last item in the menu.
 
-## Download v1.1.1
+Only this action opens GitHub. Visiting the site requires an internet connection. Viewing models still works offline. The link contains no model data, file names, or local paths.
+
+## Download v1.1.2
 
 Choose **one** file for your device. Each download includes the viewer, CAD engine, and sample assembly.
 
 | Download | Size | How to run |
 | --- | ---: | --- |
-| [Windows x64](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.exe) | 4.76 MiB | Run the portable EXE on Windows 10 or 11 with a recent Microsoft Edge WebView2 Runtime. |
-| [Standalone HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.html) | 5.37 MiB | Save the file locally with the `.html` extension. Open it in a recent version of Edge or Chrome, even when offline. |
-| [Android preview](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look-preview.apk) | 3.64 MiB | Android 8 or later with an up-to-date system WebView supporting WebGL 2 and WebAssembly. Tested on an Android 15 emulator. |
+| [Windows x64](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/3D-Look.exe) | 4.76 MiB | Run the portable EXE on Windows 10 or 11 with a recent Microsoft Edge WebView2 Runtime. |
+| [Standalone HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/3D-Look.html) | 5.37 MiB | Save the file locally with the `.html` extension. Open it in a recent version of Edge or Chrome, even when offline. |
+| [Android preview](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/3D-Look-preview.apk) | 3.64 MiB | Android 8 or later with an up-to-date system WebView supporting WebGL 2 and WebAssembly. Tested on an Android 15 emulator. |
 
-The Windows EXE is unsigned. The Android preview uses a development signing key and has yet to be tested on physical phones. See the [release notes](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.1) and [SHA-256 checksums](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/SHA256SUMS.txt) for the three downloads. The files are also available in [dist](dist/).
+The Windows EXE is unsigned. The Android preview uses a development signing key and has yet to be tested on physical phones. See the [release notes](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.2) and [SHA-256 checksums](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/SHA256SUMS.txt) for the three downloads. The files are also available in [dist](dist/).
 
 ![3D Look showing the built-in planetary gearbox, component tree, and inspection tools](docs/desktop-en.png)
 
@@ -28,7 +28,7 @@ The Windows EXE is unsigned. The Android preview uses a development signing key 
 
 1. Open the viewer. The built-in planetary gearbox has 81 components. Select **Explode** on the bottom toolbar and move the slider to separate the parts.
 2. Press `Esc` or tap **×** to return to the assembled view. Select **Section** and choose X, Y, or Z to inspect the interior.
-3. Select **Open model** at the top left, or **Open** on a phone. Try your own model or the [three-part flange bearing STEP sample](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/flange.step).
+3. Select **Open model** at the top left, or **Open** on a phone. Try your own model or the [three-part flange bearing STEP sample](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/flange.step).
 4. To inspect a SOLIDWORKS assembly with external references, select the `.sldasm` file and its matching `.sldprt` files together. On Windows, the viewer also looks for matching part names in the assembly's local folder.
 5. Use **EN** or **中文** at the top right to switch languages. Your view, selection, active tools, and imported file names stay intact. You can also choose **Settings → Language**.
 
@@ -49,6 +49,8 @@ The Windows EXE is unsigned. The Android preview uses a development signing key 
 **Measurement accuracy.** Bounding boxes, section fills, and point-to-point distances are estimates based on the displayed mesh. Tessellation, open surfaces, and assumed units can affect the results. Verify manufacturing and inspection dimensions in the original CAD model.
 
 ### Checking colours and fine details
+
+Select the file name to inspect the colour source. When both options are available, switch between **Appearance** and **Part base**. PNG and GLB exports follow your choice. Balanced and Fine increase rendering resolution once you stop zooming. See the [zoom comparison and measurements](docs/VALIDATION.md).
 
 For assemblies, 3D Look preserves the saved configuration geometry and instance colours. Selecting the matching parts can fill in missing appearance data. Parts without a readable colour use a default shade. **Part base** hides overrides only where the file provides a base colour. Reopening the file restores **Appearance**. Textures, decals, complex materials, and other display states may look different in SOLIDWORKS.
 

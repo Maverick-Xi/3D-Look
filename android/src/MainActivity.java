@@ -132,6 +132,18 @@ public final class MainActivity extends Activity {
 
     /** Synchronous chunk writes on WebView's bridge thread. No path or URI is accepted from script. */
     private final class Bridge {
+        @JavascriptInterface public void openRepository() {
+            runOnUiThread(() -> {
+                if (view == null || isFinishing() || !PAGE.equals(view.getUrl())) return;
+                Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Maverick-Xi/3D-Look"))
+                        .addCategory(Intent.CATEGORY_BROWSABLE);
+                try { startActivity(open); }
+                catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                    toast(useEnglish ? "No browser available. Visit github.com/Maverick-Xi/3D-Look" : "未找到可用浏览器。请访问 github.com/Maverick-Xi/3D-Look");
+                }
+            });
+        }
+
         @JavascriptInterface public void language(boolean english) { useEnglish = english; }
         private OutputStream stream;
         private Uri target;

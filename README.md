@@ -4,23 +4,23 @@
 
 把零件或装配体拖进窗口，就能在本机旋转、剖切、拆开查看。3D Look 是一款支持简体中文与英文的离线 CAD 预览工具，面向 SOLIDWORKS 和 STEP 文件。无需账号、本地服务器或安装 SOLIDWORKS，也不会写回源模型。
 
-## v1.1.1 更新
+## v1.1.2 更新
 
-- **恢复更多 SOLIDWORKS 配色**。读取 SLDPRT 保存的面色和实体色，保留 SLDASM 中各实例单独指定的颜色。修复部分装配体单独打开时整片灰色、重复零件互相串色和深色面变黑的问题。
-- **核对颜色来源**。点击顶部文件名，查看有颜色记录的零件或实体数量。如果文件同时提供底色和不同的外观，可在「保存的外观」和「零件底色」间切换。截图和 GLB 会使用当前配色。
-- **放大看得更清楚**。均衡和精细模式在放大停稳后自动提高渲染分辨率，减少孔口和台阶处的阴影锯齿。STEP、IGES 和 BREP 的圆弧细分也更密。查看[同一个孔的放大对比和测试数据](docs/VALIDATION.md)。
+新增「支持作者」，点击后直接打开 [3D Look 的 GitHub 仓库](https://github.com/Maverick-Xi/3D-Look)。在电脑上点「打开模型」右侧的下拉箭头，在手机上点右上角「…」，入口都在菜单末尾。
 
-## 下载 v1.1.1
+查看器仅在你选择该项时打开外部链接。访问 GitHub 需要联网，离线看图照常可用。链接不包含模型、文件名或本地路径。
 
-[查看 v1.1.1 发布说明](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.1) · [下载 SHA-256 校验清单](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/SHA256SUMS.txt)
+## 下载 v1.1.2
+
+[查看 v1.1.2 发布说明](https://github.com/Maverick-Xi/3D-Look/releases/tag/v1.1.2) · [下载 SHA-256 校验清单](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/SHA256SUMS.txt)
 
 | 版本 | 大小 | 使用方式 |
 | --- | ---: | --- |
-| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.exe) | 4.76 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
-| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look.html) | 5.37 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
-| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/3D-Look-preview.apk) | 3.64 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
+| [Windows x64 免安装版](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/3D-Look.exe) | 4.76 MiB | 推荐用于 Windows 10 / 11，双击 EXE。需要系统已有较新的 WebView2 运行时 |
+| [离线单文件 HTML](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/3D-Look.html) | 5.37 MiB | 下载到本地，使用新版 Edge 或 Chrome 打开。可单独复制到离线电脑 |
+| [Android 预览版 APK](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/3D-Look-preview.apk) | 3.64 MiB | Android 8 及以上，需要支持 WebGL 2 和 WebAssembly 的新版系统 WebView。测试签名，已在 Android 15 模拟器验证 |
 
-**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.1/flange.step) 试用。只需下载对应平台的一个文件。
+**第一次打开**会显示一个自带的 81 件行星减速器，试试底部的「爆炸」和「剖切」。点击左上角「打开模型」切换到自己的文件，也可以下载 [三零件法兰轴承 STEP 示例](https://github.com/Maverick-Xi/3D-Look/releases/download/v1.1.2/flange.step) 试用。只需下载对应平台的一个文件。
 
 如需从 [dist 目录](dist/) 直接下载，请点开文件并选择 **Download raw file**。HTML 版请保留 `.html` 扩展名。Windows 程序未做代码签名，Android 预览版尚未在实体手机上测试。
 
@@ -42,6 +42,8 @@
 **尺寸仅供参考**　包围盒、剖切填充和两点测距均来自三角网格。曲面离散误差、开放曲面和单位假设都会影响读数。请用原始 CAD 模型核验加工和检测尺寸。
 
 ### 颜色或细节不符合预期时
+
+点击顶部文件名可查看配色来源。若文件提供了多种配色，可以切换「保存的外观」和「零件底色」，截图和 GLB 导出会沿用当前配色。均衡和精细模式会在放大停稳后提高渲染分辨率。[查看放大对比和测试数据](docs/VALIDATION.md)。
 
 打开装配体时，可把同目录的 `.sldprt` 和 `.sldasm` 一起选中。查看器优先使用装配体保存的形状与实例配色，再用配套零件补充可匹配的外观。找不到颜色的部分用默认色显示。「零件底色」仅对有可用底色的部件生效，重新打开文件会恢复「保存的外观」。贴图、贴花、复杂材质和其他显示状态可能与源软件不同。
 

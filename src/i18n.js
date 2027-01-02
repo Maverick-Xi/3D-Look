@@ -13,7 +13,7 @@ const messages=new Map([
   ['在本机处理模型，不上传文件','Models stay on your device'],['离线模式','Offline'],
   ['保存视图截图 (P)','Save screenshot (P)'],['保存视图截图','Save screenshot'],
   ['切换深色模式','Switch to dark mode'],['切换浅色模式','Switch to light mode'],['切换主题','Toggle theme'],
-  ['显示设置','Settings'],['使用帮助 (?)','Help (?)'],['使用帮助','Help'],
+  ['显示设置','Settings'],['使用帮助 (?)','Help (?)'],['使用帮助','Help'],['支持作者','Support the author'],
   ['全屏预览 (F11)','Full screen (F11)'],['全屏预览','Full screen'],['更多','More'],
   ['模型结构','Model tree'],['全部折叠','Collapse all'],['全部展开','Expand all'],
   ['收起侧栏 (Tab)','Close sidebar'],['收起侧栏','Close sidebar'],

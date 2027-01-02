@@ -1,5 +1,6 @@
 // End-to-end tests load the *built* file: page. No HTTP server is involved.
 import {controls,compactEnglish} from './controls.mjs'
+import {checkSupport} from './support.mjs'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import path from 'node:path'
@@ -301,7 +302,9 @@ async function androidSave(){
   await p.route(url,r=>r.fulfill({path:'dist/3D-Look.html',contentType:'text/html; charset=utf-8'}))
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(()=>{
+    window.repoCalls=[]
     window.LookAndroid={
+      openRepository(...args){window.repoCalls.push(args)},
       begin(name,size){
         window.job={name,size,blocks:[]}
         return true
@@ -321,6 +324,12 @@ async function androidSave(){
   const back=()=>p.evaluate(()=>window.lookBack())
   await click('mobileMore')
   assert.equal(await back(),true)
+  assert.deepEqual(await p.evaluate(()=>window.repoCalls),[])
+  await click('mobileMore')
+  await p.getByRole('menuitem',{name:'支持作者',exact:true}).tap()
+  assert.deepEqual(await p.evaluate(()=>window.repoCalls),[[]])
+  assert.equal(p.url(),url)
+  assert.equal(p.context().pages().length,1)
   await click('section')
   assert.equal(await back(),true)
   assert.equal(await back(),false)
@@ -349,6 +358,7 @@ async function androidSave(){
 mkdirSync('build/ui',{recursive:true})
 try{
   assert.ok(statSync('dist/3D-Look.html').size<8*1048576)
+  await checkSupport(browser,pageUrl)
   await controls({page,render,shot,open,file,part,drawing})
   await compactEnglish({page,render,shot})
   await desktop()

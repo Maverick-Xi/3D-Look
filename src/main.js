@@ -648,7 +648,7 @@ function help(){
     bi('SLDPRT 和 SLDASM 读取已保存的显示网格。缺少网格时尝试显示缩略图。SLDDRW 显示内嵌二维图页。需要完整几何时请导出 STEP。',
        'SLDPRT and SLDASM use the saved display mesh or an embedded thumbnail. SLDDRW shows embedded 2D sheets. Export a self-contained STEP for missing geometry.')+'</p>'+
     '<details><summary>'+bi('快捷键','Keyboard shortcuts')+'</summary>'+shortcuts.map(pair=>row(...pair)).join('')+'</details>'+
-    '<p class="source">3D Look · v1.1.1<br>'+bi('本地解析，不上传文件，不写回源文件。仅在本机记录偏好。','Files stay on your device. Original files remain unchanged. Preferences are stored locally.')+'</p>'+
+    '<p class="source">3D Look · v1.1.2<br>'+bi('本地解析，不上传文件，不写回源文件。仅在本机记录偏好。','Files stay on your device. Original files remain unchanged. Preferences are stored locally.')+'</p>'+
     '<details id="licenses"><summary>'+bi('第三方组件及许可','Third-party notices and licences')+'</summary><pre id="licenseText"></pre></details>'+
     actions(button('tryDemo','打开内置示例','Boxes')))
   $('licenses').ontoggle=()=>{if($('licenseText'))$('licenseText').textContent=$('notices').textContent}
@@ -666,6 +666,13 @@ function full(){
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>notify('当前浏览器不允许全屏预览。'))
   else notify('当前环境不支持全屏。')
 }
+const repository='https://github.com/Maverick-Xi/3D-Look'
+function openRepository(){
+  // Only this explicit action leaves the offline viewer. Hosts accept no URL from script.
+  if(host)host.postMessage('openRepository')
+  else if(android)android.openRepository()
+  else window.open(repository,'_blank','noopener,noreferrer')
+}
 function fileMenu(anchor,more=false){
   const options=[
     ['打开模型…','FolderOpen',choose,'Ctrl O'],
@@ -677,6 +684,7 @@ function fileMenu(anchor,more=false){
   ]
   if(allowED())options.push(['用 eDrawings 查看','ExternalLink',()=>openED()])
   if(more)options.push(null,[dark?'浅色模式':'深色模式',dark?'Sun':'Moon',()=>setTheme(!dark)],['显示设置','Settings2',settings],['全屏预览','Maximize',full],['使用帮助','CircleHelp',help])
+  options.push(null,['支持作者','Heart',openRepository,{external:'GitHub',url:repository}])
   menu(anchor,options,more)
 }
 function normalTo(){

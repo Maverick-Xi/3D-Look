@@ -38,7 +38,11 @@ export function menu(anchor,options,right=false,point=null){
   el.innerHTML=options.map((o,i)=>{
     if(!o)return '<hr>'
     const [label,ic,,hint,checked,disabled]=o
-    return `<button role="menuitem" data-item="${i}" class="${checked?'chosen':''}" ${disabled?'disabled':''}>${ic?icon(ic):''}${escape(t(label))}${checked?'<span class="tick">'+icon('Check')+'</span>':hint?'<kbd>'+escape(hint)+'</kbd>':''}</button>`
+    const title=hint?.external?' title="'+escape(hint.url)+'"':''
+    const tail=checked?'<span class="tick">'+icon('Check')+'</span>':
+      hint?.external?'<span class="destination" aria-hidden="true">'+escape(hint.external)+icon('ExternalLink')+'</span>':
+      hint?'<kbd>'+escape(hint)+'</kbd>':''
+    return `<button role="menuitem" data-item="${i}" class="${checked?'chosen':''}"${title}${disabled?' disabled':''}>${ic?icon(ic):''}${escape(t(label))}${tail}</button>`
   }).join('')
   el.onclick=e=>{
     const b=e.target.closest('button')

@@ -26,7 +26,11 @@ Android 预览版把离线 HTML 作为应用内资源打包。它使用系统 We
 | 桌面 HTML | 浏览器文件选择、拖放和下载 | 单文件内联全部依赖，内容安全策略 `connect-src 'none'` |
 | Android | `ACTION_OPEN_DOCUMENT` 和 `ACTION_CREATE_DOCUMENT`，支持多选，按 128 KiB 分块保存 PNG 和 GLB | APK 内置同一份 HTML，系统 WebView 拦截本地页面并阻止外部导航和联网加载 |
 
-Android 的 Java 接口只接收导出文件名、大小、内容分块、语言选择和全屏状态。目标 URI 由系统保存面板返回。应用不保存持久访问授权。将来若增加 iOS，可复用现有解析线程和渲染器，单独对接 WKWebView 的本地资源、文件选择、保存与安全区，再验证文件生命周期和内存回收。
+Android 的 Java 接口接收导出文件名、大小、内容分块、语言选择和全屏状态。目标 URI 由系统保存面板返回。应用不保存持久访问授权。
+
+选择「… → 支持作者」会调用无参数的 `openRepository()`。Android 使用 `ACTION_VIEW` 将固定的 [GitHub 仓库地址](https://github.com/Maverick-Xi/3D-Look) 交给系统处理，WebView 继续阻止外部导航。Windows 也只接受固定命令，由系统打开同一地址。HTML 版在新标签页或新窗口中打开链接，禁用来源页信息和对原页面的访问。打开菜单不会访问 GitHub。
+
+将来若增加 iOS，可复用现有解析线程和渲染器，单独对接 WKWebView 的本地资源、文件选择、保存与安全区，再验证文件生命周期和内存回收。
 
 ## 放大与外观
 

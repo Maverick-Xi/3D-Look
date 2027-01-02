@@ -287,6 +287,10 @@ HRESULT message(ICoreWebView2*,ICoreWebView2WebMessageReceivedEventArgs* args){
     else if(msg==L"language/zh")langEn=false;
     else if(msg==L"pick")PostMessageW(window,WM_PICK,0,0);
     else if(msg==L"fullscreen")fullscreen();
+    else if(msg==L"openRepository"){
+        if(INT_PTR(ShellExecuteW(window,L"open",L"https://github.com/Maverick-Xi/3D-Look",nullptr,nullptr,SW_SHOWNORMAL))<=32)
+            report(tr(L"无法打开浏览器。请访问 github.com/Maverick-Xi/3D-Look",L"Could not open the browser. Visit github.com/Maverick-Xi/3D-Look"));
+    }
     else if(msg.rfind(L"edraw/",0)==0)openEdraw(msg.substr(6));
     else if(msg==L"drop"){
         ComPtr<ICoreWebView2WebMessageReceivedEventArgs2> args2;
